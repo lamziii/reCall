@@ -18,8 +18,7 @@ import { validateAudio } from "./transcription/validate-audio";
 //            X-Audio-Duration: <seconds>        (optional; client-measured, for cost estimate)
 //   body:    the raw audio bytes
 //
-// Auth: any signed-in user (internal/benchmark surface). ponytail: gate to an allow-list of
-// admin UIDs if this ever ships beyond internal use — keys are server-side but calls cost money.
+// Auth: explicit developer claim, matching the internal Firestore taskboard rules.
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -55,7 +54,12 @@ export const benchmarkTranscription = onRequest({ timeoutSeconds: 300, memory: "
   }
   let uid: string;
   try {
-    uid = (await getAuth().verifyIdToken(idToken)).uid;
+    const token = await getAuth().verifyIdToken(idToken, true);
+    if (token.recall_developer !== true) {
+      sendError(res, 403, "Developer access is required.");
+      return;
+    }
+    uid = token.uid;
   } catch {
     sendError(res, 401, "Invalid or expired auth token.");
     return;

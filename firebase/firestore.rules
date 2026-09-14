@@ -5,12 +5,12 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // Helper: check if user is a member of a workspace
     function isWorkspaceMember(workspaceId) {
-      return exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid));
+      return request.auth != null && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid));
     }
 
     // Helper: check if user is an owner of a workspace
     function isWorkspaceOwner(workspaceId) {
-      return get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.role == 'owner';
+      return request.auth != null && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.owner_id == request.auth.uid;
     }
 
     // ========================================================================
@@ -27,9 +27,23 @@ service cloud.firestore {
     // Members can read their workspace; only the owner can update/delete;
     // any signed-in user can create a workspace (auto-enroll as owner via trigger).
     match /workspaces/{workspaceId} {
-      allow read: if isWorkspaceMember(workspaceId);
-      allow create: if request.auth != null && request.auth.uid != null;
-      allow update, delete: if isWorkspaceOwner(workspaceId);
+      allow get: if isWorkspaceMember(workspaceId)
+        || (request.auth != null && workspaceId == 'ws-' + request.auth.uid)
+        || isWorkspaceOwner(workspaceId);
+      allow list: if isWorkspaceMember(workspaceId);
+      allow create: if request.auth != null
+        && request.resource.data.owner_id == request.auth.uid
+        && request.resource.data.plan == 'pro'
+        && request.resource.data.created_at == request.time
+        && request.resource.data.keys().hasOnly(['name', 'owner_id', 'plan', 'onboarding_completed', 'created_at', 'updated_at']);
+      // Entitlements, counters, owner and trial anchor are server-owned.
+      allow update: if isWorkspaceOwner(workspaceId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'type', 'team_size', 'industry', 'custom_industry', 'requested_plan',
+          'onboarding_completed', 'updated_at'
+        ]);
+      // Deletion needs a server-owned cascade; deleting just this doc strands all child data.
+      allow delete: if false;
 
       // ====================================================================
       // workspaces/{workspaceId}/members
@@ -39,12 +53,19 @@ service cloud.firestore {
       // the client finish workspace bootstrap without racing the onWorkspaceCreated trigger.
       // It is narrow: only the owner_id user, only into their own workspace, only role 'owner'.
       match /members/{userId} {
-        allow read: if isWorkspaceMember(workspaceId);
-        allow create: if isWorkspaceOwner(workspaceId)
+        allow get: if isWorkspaceMember(workspaceId) || isWorkspaceOwner(workspaceId)
+          || (request.auth != null && userId == request.auth.uid && workspaceId == 'ws-' + request.auth.uid);
+        allow list: if isWorkspaceMember(workspaceId);
+        allow create: if request.auth != null && (
+          (isWorkspaceOwner(workspaceId) && request.resource.data.role in ['admin', 'member'])
           || (request.auth.uid == userId
-              && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.owner_id == request.auth.uid
-              && request.resource.data.role == 'owner');
-        allow update, delete: if isWorkspaceOwner(workspaceId);
+              && getAfter(/databases/$(database)/documents/workspaces/$(workspaceId)).data.owner_id == request.auth.uid
+              && request.resource.data.role == 'owner'));
+        allow update: if isWorkspaceOwner(workspaceId)
+          && userId != get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.owner_id
+          && request.resource.data.role in ['admin', 'member'];
+        allow delete: if isWorkspaceOwner(workspaceId)
+          && userId != get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.owner_id;
       }
     }
 
@@ -55,7 +76,9 @@ service cloud.firestore {
     match /sessions/{sessionId} {
       allow read: if isWorkspaceMember(resource.data.workspace_id);
       allow create: if isWorkspaceMember(request.resource.data.workspace_id);
-      allow update, delete: if isWorkspaceMember(resource.data.workspace_id);
+      allow update: if isWorkspaceMember(resource.data.workspace_id)
+        && request.resource.data.workspace_id == resource.data.workspace_id;
+      allow delete: if isWorkspaceMember(resource.data.workspace_id);
     }
 
     // ========================================================================
@@ -76,7 +99,9 @@ service cloud.firestore {
     match /documents/{documentId} {
       allow read: if isWorkspaceMember(resource.data.workspace_id);
       allow create: if isWorkspaceMember(request.resource.data.workspace_id);
-      allow update, delete: if isWorkspaceMember(resource.data.workspace_id);
+      allow update: if isWorkspaceMember(resource.data.workspace_id)
+        && request.resource.data.workspace_id == resource.data.workspace_id;
+      allow delete: if isWorkspaceMember(resource.data.workspace_id);
     }
 
     // ========================================================================
@@ -86,7 +111,21 @@ service cloud.firestore {
     match /projects/{projectId} {
       allow read: if isWorkspaceMember(resource.data.workspace_id);
       allow create: if isWorkspaceMember(request.resource.data.workspace_id);
-      allow update, delete: if isWorkspaceMember(resource.data.workspace_id);
+      allow update: if isWorkspaceMember(resource.data.workspace_id)
+        && request.resource.data.workspace_id == resource.data.workspace_id;
+      allow delete: if isWorkspaceMember(resource.data.workspace_id);
+
+      // projects/{projectId}/members/{memberId} — a Project's explicitly-added People AND Teams,
+      // in one subcollection (mirrors teams/{teamId}/members). memberId encodes which: "person_<id>"
+      // or "team_<id>", enforced below so a doc's id can never disagree with its own fields. Adding a
+      // Team here stores the TEAM reference only (ref_id = team id) — never its current member list —
+      // so the project keeps following the team dynamically as its roster changes later.
+      match /members/{memberId} {
+        allow read, delete: if isWorkspaceMember(get(/databases/$(database)/documents/projects/$(projectId)).data.workspace_id);
+        allow create: if isWorkspaceMember(get(/databases/$(database)/documents/projects/$(projectId)).data.workspace_id)
+          && request.resource.data.type in ['person', 'team']
+          && memberId == request.resource.data.type + '_' + request.resource.data.ref_id;
+      }
     }
 
     // ========================================================================
@@ -96,7 +135,43 @@ service cloud.firestore {
     match /tasks/{taskId} {
       allow read: if isWorkspaceMember(resource.data.workspace_id);
       allow create: if isWorkspaceMember(request.resource.data.workspace_id);
-      allow update, delete: if isWorkspaceMember(resource.data.workspace_id);
+      allow update: if isWorkspaceMember(resource.data.workspace_id)
+        && request.resource.data.workspace_id == resource.data.workspace_id;
+      allow delete: if isWorkspaceMember(resource.data.workspace_id);
+    }
+
+    // ========================================================================
+    // people — workspace-scoped Person directory (registered or external contacts)
+    // ========================================================================
+    // Members of the workspace can CRUD. `user_id` links a Person to a registered account; it is
+    // reserved for the trusted invite-acceptance Cloud Function (Admin SDK bypasses rules), so
+    // clients may never set or change it here — it must stay null on every client write.
+    match /people/{personId} {
+      allow read: if isWorkspaceMember(resource.data.workspace_id);
+      allow create: if isWorkspaceMember(request.resource.data.workspace_id)
+        && request.resource.data.user_id == null;
+      allow update: if isWorkspaceMember(resource.data.workspace_id)
+        && request.resource.data.workspace_id == resource.data.workspace_id
+        && request.resource.data.user_id == resource.data.user_id;
+      allow delete: if isWorkspaceMember(resource.data.workspace_id);
+    }
+
+    // ========================================================================
+    // teams — workspace-scoped groups of People
+    // ========================================================================
+    match /teams/{teamId} {
+      allow read: if isWorkspaceMember(resource.data.workspace_id);
+      allow create: if isWorkspaceMember(request.resource.data.workspace_id);
+      allow update: if isWorkspaceMember(resource.data.workspace_id)
+        && request.resource.data.workspace_id == resource.data.workspace_id;
+      allow delete: if isWorkspaceMember(resource.data.workspace_id);
+
+      // teams/{teamId}/members/{personId} — membership rows; doc id === person id (idempotent add).
+      match /members/{personId} {
+        allow read, create, delete: if isWorkspaceMember(
+          get(/databases/$(database)/documents/teams/$(teamId)).data.workspace_id
+        );
+      }
     }
 
     // ========================================================================
@@ -115,6 +190,7 @@ service cloud.firestore {
       allow update: if request.auth != null
         && resource.data.author_id == request.auth.uid
         && request.resource.data.author_id == request.auth.uid
+        && request.resource.data.workspace_id == resource.data.workspace_id
         && isWorkspaceMember(resource.data.workspace_id);
       allow delete: if request.auth != null && resource.data.author_id == request.auth.uid;
     }
@@ -130,7 +206,9 @@ service cloud.firestore {
         && isWorkspaceMember(request.resource.data.workspace_id);
       allow update: if request.auth != null
         && resource.data.author_id == request.auth.uid
-        && request.resource.data.author_id == request.auth.uid;
+        && request.resource.data.author_id == request.auth.uid
+        && request.resource.data.workspace_id == resource.data.workspace_id
+        && isWorkspaceMember(resource.data.workspace_id);
       allow delete: if request.auth != null && resource.data.author_id == request.auth.uid;
     }
 
@@ -141,7 +219,9 @@ service cloud.firestore {
     match /notifications/{notificationId} {
       allow read: if request.auth.uid == resource.data.user_id;
       allow create: if isWorkspaceMember(request.resource.data.workspace_id);
-      allow update, delete: if isWorkspaceMember(resource.data.workspace_id);
+      allow update: if isWorkspaceMember(resource.data.workspace_id)
+        && request.resource.data.workspace_id == resource.data.workspace_id;
+      allow delete: if isWorkspaceMember(resource.data.workspace_id);
     }
 
     // ========================================================================
@@ -161,15 +241,16 @@ service cloud.firestore {
       // invite, matched on the authenticated email (so acceptance verifies identity).
       allow read: if request.auth != null
         && (isWorkspaceMember(resource.data.workspace_id)
-            || request.auth.token.email.lower() == resource.data.normalized_email);
+            || (request.auth.token.email_verified == true && request.auth.token.email.lower() == resource.data.normalized_email));
 
-      // Owner can revoke/expire; the invited email can accept. The invite's workspace_id and role
-      // are immutable on update (can't re-target an invite or escalate its role).
-      allow update: if request.auth != null
+      // Acceptance is reserved for a trusted membership transaction (not yet implemented).
+      // Clients cannot accept/revive invitations or rewrite their recipient/role.
+      allow update: if isWorkspaceOwner(resource.data.workspace_id)
         && request.resource.data.workspace_id == resource.data.workspace_id
+        && request.resource.data.normalized_email == resource.data.normalized_email
         && request.resource.data.role == resource.data.role
-        && (isWorkspaceOwner(resource.data.workspace_id)
-            || request.auth.token.email.lower() == resource.data.normalized_email);
+        && request.resource.data.invited_by_user_id == request.auth.uid
+        && request.resource.data.status in ['pending', 'revoked', 'expired'];
 
       allow delete: if isWorkspaceOwner(resource.data.workspace_id);
     }
@@ -183,10 +264,10 @@ service cloud.firestore {
     // rule. Uvejs/Lorik is a device-local attribution label, not an identity claim, so it is not
     // (and cannot be) enforced here. See docs/DEVELOPMENT_TASKBOARD.md.
     match /development_tasks/{taskId} {
-      allow read, create, update, delete: if request.auth != null;
+      allow read, create, update, delete: if request.auth != null && request.auth.token.recall_developer == true;
     }
     match /development_taskboard_meta/{docId} {
-      allow read, create, update: if request.auth != null;
+      allow read, create, update: if request.auth != null && request.auth.token.recall_developer == true;
     }
 
     // ========================================================================

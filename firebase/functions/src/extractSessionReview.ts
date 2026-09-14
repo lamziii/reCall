@@ -1,3 +1,4 @@
+import { isDocumentId } from "./validation";
 import { onRequest } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getAuth } from "firebase-admin/auth";
@@ -85,7 +86,7 @@ export const extractSessionReview = onRequest(async (req, res) => {
   }
 
   const { session_id, transcript, segments, speakers } = req.body ?? {};
-  if (typeof session_id !== "string" || !session_id) {
+  if (!isDocumentId(session_id)) {
     sendError(res, 400, "Request body must include session_id.");
     return;
   }
@@ -128,7 +129,7 @@ export const extractSessionReview = onRequest(async (req, res) => {
   }
 
   const workspaceId = sessionSnap.data()?.workspace_id as string | undefined;
-  if (!workspaceId) {
+  if (!isDocumentId(workspaceId)) {
     sendError(res, 404, "Session not found.");
     return;
   }

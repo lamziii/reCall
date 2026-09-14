@@ -1,7 +1,8 @@
+import { isDocumentId } from "./validation";
 import { onRequest } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue } from "firebase-admin/firestore";
+import { reserveAiQuestion, refundAiQuestion } from "./ai/usage";
 import Anthropic from "@anthropic-ai/sdk";
 import { db } from "./admin";
 import { getAiEnvironment, isAiConfigured } from "./aiEnvironment";
@@ -31,10 +32,7 @@ const CORS_HEADERS = {
 const MAX_HISTORY_TURNS = 12;
 const MAX_MESSAGE_CHARS = 8000;
 
-// Included Recall AI questions per calendar month, per plan. Mirrors data/plans.ts (functions can't
-// import frontend code). Extra questions bought from the Usage page land in `bonus_ai_questions`.
-const AI_QUESTION_LIMITS: Record<string, number> = { pro: 100, teams: 200 };
-const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+const monthKey = (d = new Date()) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 
 let cachedClient: Anthropic | null = null;
 function getClient(apiKey: string): Anthropic {
@@ -48,6 +46,7 @@ interface InboundMessage {
 }
 
 function sendEvent(res: any, payload: unknown) {
+  if (res.destroyed || res.writableEnded) return;
   res.write(`data: ${JSON.stringify(payload)}\n\n`);
 }
 
@@ -97,7 +96,7 @@ export const recallAiChat = onRequest({ timeoutSeconds: 120, memory: "512MiB" },
 
   const body = (req.body ?? {}) as Record<string, any>;
   const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId.trim() : "";
-  if (!workspaceId) {
+  if (!isDocumentId(workspaceId)) {
     res.status(400).json({ error: "Missing workspaceId." });
     return;
   }
@@ -107,26 +106,14 @@ export const recallAiChat = onRequest({ timeoutSeconds: 120, memory: "512MiB" },
     return;
   }
 
-  // Membership check — never trust the client-supplied workspaceId. Same rule as extractSessionReview.
+  // Check membership before retrieving private workspace context. The quota transaction rechecks it.
   const workspaceRef = db.doc(`workspaces/${workspaceId}`);
-  const [member, wsSnap] = await Promise.all([workspaceRef.collection("members").doc(uid).get(), workspaceRef.get()]);
+  const member = await workspaceRef.collection("members").doc(uid).get();
   if (!member.exists) {
     res.status(403).json({ error: "You don't have access to this workspace." });
     return;
   }
-
-  // Monthly question limit (plan + purchased top-ups). Enforced here, before we spend any tokens.
-  const ws = (wsSnap.data() ?? {}) as Record<string, any>;
-  const plan = ws.plan === "teams" ? "teams" : "pro";
   const month = monthKey();
-  const limit = (AI_QUESTION_LIMITS[plan] ?? AI_QUESTION_LIMITS.pro) + (Number(ws.bonus_ai_questions) || 0);
-  const used = Number(ws.ai_usage?.[month]) || 0;
-  if (used >= limit) {
-    res.status(402).json({
-      error: `You've used all ${limit} Recall AI questions for this month. Add more from Usage → Recall AI questions.`,
-    });
-    return;
-  }
 
   const rawContext = (body.context ?? {}) as Record<string, any>;
   const current = {
@@ -157,34 +144,44 @@ export const recallAiChat = onRequest({ timeoutSeconds: 120, memory: "512MiB" },
     });
   }
 
-  // Switch to SSE. Anything after this point reports errors as SSE events, not HTTP status codes.
-  res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
-  res.status(200);
-  if (typeof (res as any).flushHeaders === "function") (res as any).flushHeaders();
-
-  // Send the source manifest first so the UI can render/link citations as text streams in.
-  sendEvent(res, { type: "context", entities });
-
-  const { apiKey, model } = getAiEnvironment();
-  const client = getClient(apiKey);
-  const stream = client.messages.stream({
-    model,
-    max_tokens: 2048,
-    system: buildSystemPrompt(contextText, answerStyle),
-    messages: messages.map((m) => ({ role: m.role, content: m.content })),
-  });
-
-  // Cancel generation if the client disconnects (user closed the panel / pressed Stop).
-  const onClose = () => {
-    try {
-      stream.abort();
-    } catch {
-      /* ignore */
-    }
-  };
-  req.on("close", onClose);
-
+  if (res.destroyed) return;
   try {
+    const reservation = await reserveAiQuestion(db, workspaceId, uid, month);
+    if (reservation.status !== "reserved") {
+      res.status(reservation.status === "forbidden" ? 403 : 402).json({ error: reservation.status === "forbidden"
+        ? "You don't have access to this workspace." : "You've used all your Recall AI questions for this month." });
+      return;
+    }
+  } catch {
+    res.status(503).json({ error: "Couldn't check your AI usage. Please retry." });
+    return;
+  }
+
+  let answered = false;
+  let cancelled = false;
+  let stopStream: (() => void) | undefined;
+  // Request 'close' also fires when its body finishes. Only response close means the client left.
+  const onClose = () => {
+    if (res.writableEnded) return;
+    cancelled = true;
+    stopStream?.();
+  };
+  res.on("close", onClose);
+  try {
+    if (res.destroyed) return;
+    res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
+    res.status(200);
+    res.flushHeaders();
+    sendEvent(res, { type: "context", entities });
+
+    const { apiKey, model } = getAiEnvironment();
+    const stream = getClient(apiKey).messages.stream({
+      model,
+      max_tokens: 2048,
+      system: buildSystemPrompt(contextText, answerStyle),
+      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+    });
+    stopStream = () => stream.abort();
     for await (const event of stream) {
       if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
         sendEvent(res, { type: "text", text: event.delta.text });
@@ -194,8 +191,7 @@ export const recallAiChat = onRequest({ timeoutSeconds: 120, memory: "512MiB" },
     if ((final.stop_reason as string) === "refusal") {
       sendEvent(res, { type: "error", code: "refusal", message: "Recall AI couldn't answer that one." });
     } else {
-      // Count the question only when it was actually answered.
-      await workspaceRef.update({ [`ai_usage.${month}`]: FieldValue.increment(1), updated_at: FieldValue.serverTimestamp() }).catch(() => {});
+      answered = true;
       sendEvent(res, { type: "done" });
     }
   } catch (err) {
@@ -213,7 +209,13 @@ export const recallAiChat = onRequest({ timeoutSeconds: 120, memory: "512MiB" },
       sendEvent(res, { type: "error", code: "server", message: "Recall couldn't answer that just now." });
     }
   } finally {
-    req.off?.("close", onClose);
-    res.end();
+    res.off("close", onClose);
+    // Cancelled generations still consume a question once provider work started, preventing
+    // repeated cancellations from bypassing quota. Server failures/refusals are refunded.
+    if (!answered && !cancelled) {
+      try { await refundAiQuestion(db, workspaceId, month); }
+      catch { logger.error("recallAiChat: usage refund failed", { workspace_id: workspaceId, month }); }
+    }
+    if (!res.destroyed) res.end();
   }
 });

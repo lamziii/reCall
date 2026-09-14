@@ -1,8 +1,9 @@
+import { isDocumentId } from "./validation";
 import { onRequest } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue } from "firebase-admin/firestore";
-import { db, bucket } from "./admin";
+import { db, getBucket } from "./admin";
 import { getDefaultProvider } from "./transcription/registry";
 import { validateAudio } from "./transcription/validate-audio";
 import { pickLanguageHint, PRIMARY_LANGUAGE, parseExpectedLanguages } from "./transcription/supported-languages";
@@ -44,8 +45,8 @@ export const transcribeSession = onRequest({ timeoutSeconds: 3600, memory: "1GiB
     return;
   }
 
-  const sessionId = (req.get("x-session-id") || (req.query.session_id as string) || "").trim();
-  if (!sessionId) {
+  const sessionId = req.get("x-session-id") || req.query.session_id;
+  if (!isDocumentId(sessionId)) {
     sendError(res, 400, "Missing X-Session-Id header.");
     return;
   }
@@ -71,7 +72,7 @@ export const transcribeSession = onRequest({ timeoutSeconds: 3600, memory: "1GiB
     return;
   }
   const workspaceId = snap.data()?.workspace_id as string | undefined;
-  if (!workspaceId) {
+  if (!isDocumentId(workspaceId)) {
     sendError(res, 404, "Session not found.");
     return;
   }
@@ -144,17 +145,22 @@ export const transcribeSession = onRequest({ timeoutSeconds: 3600, memory: "1GiB
       return;
     }
     try {
-      const file = bucket.file(storagePath);
+      const file = getBucket().file(storagePath);
       const [meta] = await file.getMetadata();
       audioMime = (meta.contentType as string | undefined) || contentType;
-      [audio] = await file.download();
+      const metadataError = validateAudio({ byteLength: Number(meta.size), mimeType: audioMime, fromStorage: true });
+      if (metadataError) {
+        sendError(res, 413, metadataError);
+        return;
+      }
+      // Pin the validated generation so replacing the object cannot bypass the metadata check.
+      [audio] = await getBucket().file(storagePath, { generation: meta.generation }).download();
     } catch (err) {
       logger.error("transcribeSession: storage download failed", { session_id: sessionId, detail: err instanceof Error ? err.message : String(err) });
       sendError(res, 502, "Couldn't read your uploaded recording. Please retry.");
       return;
     }
-    // No byte cap on the Storage path (that's the whole point) — validate the type only.
-    const typeError = validateAudio({ byteLength: audio.length || 1, mimeType: audioMime, skipByteLimit: true });
+    const typeError = validateAudio({ byteLength: audio.length, mimeType: audioMime, fromStorage: true });
     if (typeError) {
       sendError(res, 413, typeError);
       return;
@@ -309,7 +315,7 @@ export const transcribeSession = onRequest({ timeoutSeconds: 3600, memory: "1GiB
   // lives in the browser (IndexedDB) and playback never reads Storage. Delete it on success to avoid
   // leaving private meeting audio at rest. Best-effort; a retry re-uploads if it's missing.
   if (storagePath) {
-    await bucket.file(storagePath).delete({ ignoreNotFound: true }).catch(() => {});
+    await getBucket().file(storagePath).delete({ ignoreNotFound: true }).catch(() => {});
   }
 
   logger.info("transcribeSession: done", {
