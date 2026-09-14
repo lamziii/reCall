@@ -1,3 +1,4 @@
+import { isGuestSession } from '@/lib/beta'
 import type { FirebaseOptions } from 'firebase/app'
 
 /**
@@ -95,8 +96,15 @@ export const benchmarkTranscriptionUrl =
     ? `http://${emulatorConfig.host}:${emulatorConfig.functions}/${firebaseConfig.projectId}/${functionsRegion}/benchmarkTranscription`
     : `https://${functionsRegion}-${firebaseConfig.projectId}.cloudfunctions.net/benchmarkTranscription`)
 
+/** URL of the acceptInvite Cloud Function (trusted invite → workspace membership transaction). Same rule. */
+export const acceptInviteUrl =
+  env.VITE_FIREBASE_ACCEPT_INVITE_URL ??
+  (useEmulators
+    ? `http://${emulatorConfig.host}:${emulatorConfig.functions}/${firebaseConfig.projectId}/${functionsRegion}/acceptInvite`
+    : `https://${functionsRegion}-${firebaseConfig.projectId}.cloudfunctions.net/acceptInvite`)
+
 /** Build-time flag to run the app in sample-data/demo mode with no auth (see DataMode). */
-export const forceDemoMode = env.VITE_RECALL_DEMO === 'true'
+export const forceDemoMode = env.VITE_RECALL_DEMO === 'true' || isGuestSession()
 
 /** True when the minimum config needed to talk to Firebase is present. */
 export function isFirebaseConfigured(): boolean {

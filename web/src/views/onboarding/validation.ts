@@ -58,7 +58,7 @@ export function validateAccountStep(fields: {
   else if (!assessPassword(fields.password).acceptable) errors.password = 'Use at least 6 characters.'
   if (!fields.confirmPassword) errors.confirmPassword = 'Please re-enter your password.'
   else if (fields.password !== fields.confirmPassword) errors.confirmPassword = 'Passwords do not match.'
-  if (!fields.consent) errors.consent = 'Please accept the Terms and Privacy Policy to continue.'
+  if (!fields.consent) errors.consent = 'Please acknowledge the beta notice to continue.'
   return errors
 }
 

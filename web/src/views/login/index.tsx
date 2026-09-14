@@ -1,3 +1,6 @@
+import { BetaNotice, GuestButton } from '@/components/beta/beta-notice'
+import { sendPasswordResetEmail } from 'firebase/auth'
+import { getFirebaseAuth } from '@/lib/firebase/auth'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from '@/lib/router-compat'
@@ -7,8 +10,11 @@ import { Button } from '@/components/ui/button'
 import { Alert, useToast } from '@/components/feedback'
 import { Divider } from '@/components/data-display'
 import { FormField, Input, PasswordInput } from '@/components/forms'
-import { H2, Body, Caption, Label } from '@/components/typography'
+import { H2, Body, Caption } from '@/components/typography'
 import { signInWithGoogle, signInWithPassword, authErrorMessage, AuthCancelledError } from '@/lib/auth/auth-service'
+import { useAuth } from '@/lib/auth/auth-context'
+import { useLocation } from '@/lib/router-compat'
+import { authReturnTo, authRoute } from '@/lib/auth/return-to'
 
 interface FieldErrors {
   email?: string
@@ -31,6 +37,8 @@ function validate(fields: { email: string; password: string }): FieldErrors {
 export function LoginPage() {
   const navigate = useNavigate()
   const { toast } = useToast()
+  const { error: redirectError } = useAuth()
+  const location = useLocation()
 
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const [isFormLoading, setIsFormLoading] = useState(false)
@@ -43,10 +51,11 @@ export function LoginPage() {
 
   function onSignedIn(displayName: string) {
     toast({ title: 'Signed in', description: `Welcome back, ${displayName}.`, variant: 'success' })
-    navigate('/app')
+    // RedirectIfAuthed owns navigation after both auth and profile state resolve.
   }
 
   async function handleGoogleSignIn() {
+    if (busy) return
     setError(null)
     setIsGoogleLoading(true)
     try {
@@ -54,7 +63,7 @@ export function LoginPage() {
       onSignedIn(result.user.name)
     } catch (err) {
       if (err instanceof AuthCancelledError) return
-      setError('Something went wrong signing you in. Please try again.')
+      setError(authErrorMessage(err, 'Something went wrong signing you in. Please try again.'))
     } finally {
       setIsGoogleLoading(false)
     }
@@ -62,6 +71,7 @@ export function LoginPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    if (busy) return
     const errors = validate({ email, password })
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) return
@@ -69,7 +79,7 @@ export function LoginPage() {
     setError(null)
     setIsFormLoading(true)
     try {
-      const result = await signInWithPassword(email, password)
+      const result = await signInWithPassword(email.trim(), password)
       onSignedIn(result.user.name)
     } catch (err) {
       setError(authErrorMessage(err, 'Incorrect email or password. Please try again.'))
@@ -94,19 +104,19 @@ export function LoginPage() {
         Back to site
       </button>
 
-      <div className="flex w-full max-w-[420px] flex-col items-center gap-8">
-        <a href="/" className="focus-ring w-fit rounded-md" aria-label="Recall home">
+      <div className="flex w-full max-w-[960px] flex-col items-center gap-7 rounded-2xl border border-border bg-surface/60 p-8 lg:grid lg:grid-cols-[1fr_1.1fr] lg:items-start lg:gap-x-16 lg:p-10">
+        <a href="/" className="focus-ring w-fit rounded-md lg:col-start-1" aria-label="Recall home">
           <Wordmark size="lg" />
         </a>
 
-        <div className="flex flex-col items-center gap-3 text-center">
-          <Label as="span">Welcome back</Label>
+        <div className="flex flex-col items-center gap-3 text-center lg:col-start-1 lg:items-start lg:text-left">
           <H2>Sign in to Recall</H2>
-          <Body className="text-muted-foreground">Sign in to access your workspace.</Body>
+          <Body className="text-muted-foreground">Your notes, meetings, and next steps — all here.</Body>
         </div>
 
-        <div className="flex w-full flex-col gap-5">
-          {error && <Alert variant="danger" title={error} className="text-left" />}
+        <div className="lg:col-start-1"><BetaNotice /></div>
+        <div className="flex w-full flex-col gap-4 lg:col-start-2 lg:row-start-1 lg:row-span-4">
+          {(error || redirectError) && <Alert variant="danger" title={error || redirectError || ''} className="text-left" />}
 
           <Button
             variant="secondary"
@@ -130,7 +140,7 @@ export function LoginPage() {
                   type="email"
                   size="lg"
                   autoComplete="email"
-                  placeholder="you@company.com"
+                  placeholder="john@example.com"
                   error={field['aria-invalid']}
                   value={email}
                   disabled={busy}
@@ -165,12 +175,20 @@ export function LoginPage() {
             </Button>
           </form>
 
+          <Button variant="text" disabled={busy} onClick={async () => {
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setFieldErrors({ email: 'Enter your email above to reset your password.' }); return }
+            setIsFormLoading(true); setError(null)
+            try { await sendPasswordResetEmail(getFirebaseAuth(), email.trim()); toast({ title: 'Check your email', description: 'If an account exists, you’ll receive a password reset link.' }) }
+            catch (err) { setError(authErrorMessage(err, 'Could not send a reset email. Please try again.')) }
+            finally { setIsFormLoading(false) }
+          }}>Forgot password?</Button>
+          <GuestButton disabled={busy} />
           <Caption className="text-center text-subtle-foreground">
             Don't have an account?{' '}
             <button
               type="button"
               className="focus-ring rounded-sm font-medium text-foreground hover:underline"
-              onClick={() => navigate('/onboarding')}
+              onClick={() => navigate(authRoute('/onboarding', authReturnTo(location.search)))}
               disabled={busy}
             >
               Create one

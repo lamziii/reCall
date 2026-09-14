@@ -14,6 +14,7 @@ import { AuthProvider } from '@/lib/auth/auth-context'
 import { RecallPreferencesProvider } from '@/settings/settings-context'
 import { ToastProvider } from '@/components/feedback/toast'
 import { logFirebaseDiagnostics } from '@/lib/firebase/diagnostics'
+import { UserProfileProvider } from '@/data/live/use-user-profile'
 
 export function Providers({ children }: { children: ReactNode }) {
   // Dev-only: log the resolved Firebase/Functions integration (project, region, endpoints, auth
@@ -25,9 +26,11 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider>
       <AuthProvider>
+        <UserProfileProvider>
         <RecallPreferencesProvider>
           <ToastProvider>{children}</ToastProvider>
         </RecallPreferencesProvider>
+        </UserProfileProvider>
       </AuthProvider>
     </ThemeProvider>
   )

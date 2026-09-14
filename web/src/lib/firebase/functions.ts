@@ -1,7 +1,8 @@
+import { AI_AVAILABLE, AI_BETA_MESSAGE } from '@/lib/beta'
 import { ref, uploadBytesResumable } from 'firebase/storage'
 import { getFirebaseAuth } from './auth'
 import { getFirebaseStorage } from './storage'
-import { extractReviewUrl, transcribeUrl, transcribeVoiceUrl } from './config'
+import { acceptInviteUrl, extractReviewUrl, transcribeUrl, transcribeVoiceUrl } from './config'
 import type { SessionReviewDoc, SessionSpeaker, TranscriptSegment } from '@/data/live/types'
 
 export class ExtractReviewError extends Error {}
@@ -18,6 +19,43 @@ function audioExt(mime: string): string {
   if (t.includes('mpeg') || t.includes('mp3')) return 'mp3'
   if (t.includes('wav')) return 'wav'
   return 'webm'
+}
+
+export interface AcceptInviteResult {
+  workspaceId: string
+  personId?: string
+  role?: string
+}
+
+/**
+ * Calls the authenticated acceptInvite Cloud Function — the ONLY way an invitation becomes real
+ * workspace membership (firestore.rules deliberately blocks clients from writing an 'accepted'
+ * status directly). Throws a user-safe ExtractReviewError on failure.
+ */
+export async function acceptInvite(inviteId: string): Promise<AcceptInviteResult> {
+  const user = getFirebaseAuth().currentUser
+  if (!user) throw new ExtractReviewError('You need to be signed in to accept an invitation.')
+  const token = await user.getIdToken()
+
+  let res: Response
+  try {
+    res = await fetch(acceptInviteUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ invite_id: inviteId }),
+    })
+  } catch {
+    throw new ExtractReviewError("Couldn't reach Recall's servers. Check your connection and try again.")
+  }
+
+  let body: { workspace_id?: string; person_id?: string; role?: string; error?: string } = {}
+  try {
+    body = await res.json()
+  } catch {
+    /* fall through */
+  }
+  if (!res.ok || !body.workspace_id) throw new ExtractReviewError(body.error || "Couldn't accept this invitation. Please try again.")
+  return { workspaceId: body.workspace_id, personId: body.person_id, role: body.role }
 }
 
 export interface TranscriptionResult {
@@ -41,6 +79,7 @@ export async function requestTranscription(
   audio: Blob,
   options: { workspaceId?: string; durationSeconds?: number } = {},
 ): Promise<TranscriptionResult> {
+  if (!AI_AVAILABLE) throw new ExtractReviewError(AI_BETA_MESSAGE)
   const user = getFirebaseAuth().currentUser
   if (!user) throw new ExtractReviewError('You need to be signed in to transcribe a recording.')
   const token = await user.getIdToken()
@@ -110,6 +149,7 @@ export async function requestTranscription(
  * user-safe ExtractReviewError on failure so the caller can fall back or surface a message.
  */
 export async function requestVoiceTranscription(audio: Blob, durationSeconds?: number): Promise<string> {
+  if (!AI_AVAILABLE) throw new ExtractReviewError(AI_BETA_MESSAGE)
   const user = getFirebaseAuth().currentUser
   if (!user) throw new ExtractReviewError('You need to be signed in to use voice input.')
   const token = await user.getIdToken()
@@ -153,6 +193,7 @@ export async function requestSessionReview(
   transcript: string,
   options: RequestSessionReviewOptions = {},
 ): Promise<SessionReviewDoc> {
+  if (!AI_AVAILABLE) throw new ExtractReviewError(AI_BETA_MESSAGE)
   const user = getFirebaseAuth().currentUser
   if (!user) throw new ExtractReviewError('You need to be signed in to generate a review.')
 

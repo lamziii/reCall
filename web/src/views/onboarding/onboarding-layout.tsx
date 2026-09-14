@@ -7,7 +7,7 @@ export function OnboardingLayout({ children }: { children: ReactNode }) {
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_50%_at_50%_38%,rgba(255,255,255,0.035),transparent_70%)]"
       />
-      <div className="w-full max-w-[560px]">{children}</div>
+      <div className="w-full max-w-[960px]">{children}</div>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { GuestButton } from '@/components/beta/beta-notice'
 import { useState, type FormEvent } from 'react'
 import { CheckCircle2 } from '@/components/icons'
 import { GoogleIcon } from '@/components/branding'
@@ -77,13 +78,14 @@ export function CreateAccountStep({ form, update, authedUser, onAuthenticated }:
 
   // ---- Unauthenticated: create account --------------------------------------
   async function handleGoogle() {
+    if (busy) return
     setError(null)
     setGoogleLoading(true)
     try {
       const result = await signInWithGoogle()
       onAuthenticated('google', result)
     } catch (err) {
-      if (!(err instanceof AuthCancelledError)) setError('Something went wrong signing you in. Please try again.')
+      if (!(err instanceof AuthCancelledError)) setError(authErrorMessage(err, 'Could not sign in. Please try again.'))
     } finally {
       setGoogleLoading(false)
     }
@@ -91,11 +93,12 @@ export function CreateAccountStep({ form, update, authedUser, onAuthenticated }:
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    if (busy) return
     const nextErrors = validateAccountStep({
       name: form.fullName,
-      email: form.email,
+      email: form.email.trim(),
       password: form.password,
-      confirmPassword: form.confirmPassword,
+      confirmPassword: form.password,
       consent: form.consent,
     })
     setErrors(nextErrors)
@@ -106,7 +109,7 @@ export function CreateAccountStep({ form, update, authedUser, onAuthenticated }:
     try {
       const result = await signUpWithPassword({
         name: form.fullName,
-        email: form.email,
+        email: form.email.trim(),
         password: form.password,
         workspaceName: form.workspaceName,
       })
@@ -145,7 +148,7 @@ export function CreateAccountStep({ form, update, authedUser, onAuthenticated }:
               {...field}
               size="lg"
               autoComplete="name"
-              placeholder="Veiz Makulovci"
+              placeholder="John Doe"
               error={field['aria-invalid']}
               value={form.fullName}
               disabled={busy}
@@ -164,7 +167,7 @@ export function CreateAccountStep({ form, update, authedUser, onAuthenticated }:
               type="email"
               size="lg"
               autoComplete="email"
-              placeholder="you@company.com"
+              placeholder="john@example.com"
               error={field['aria-invalid']}
               value={form.email}
               disabled={busy}
@@ -187,7 +190,7 @@ export function CreateAccountStep({ form, update, authedUser, onAuthenticated }:
               value={form.password}
               disabled={busy}
               onChange={(e) => {
-                update({ password: e.target.value })
+                update({ password: e.target.value, confirmPassword: e.target.value })
                 setErrors((c) => ({ ...c, password: undefined }))
               }}
             />
@@ -196,24 +199,6 @@ export function CreateAccountStep({ form, update, authedUser, onAuthenticated }:
         {strength && !errors.password && (
           <Caption className={`-mt-2 ${STRENGTH_TONE[strength]}`}>Password strength: {STRENGTH_LABEL[strength]}</Caption>
         )}
-
-        <FormField label="Confirm password" error={errors.confirmPassword} required>
-          {(field) => (
-            <PasswordInput
-              {...field}
-              size="lg"
-              autoComplete="new-password"
-              placeholder="Re-enter your password"
-              error={field['aria-invalid']}
-              value={form.confirmPassword}
-              disabled={busy}
-              onChange={(e) => {
-                update({ confirmPassword: e.target.value })
-                setErrors((c) => ({ ...c, confirmPassword: undefined }))
-              }}
-            />
-          )}
-        </FormField>
 
         <div className="flex flex-col gap-1">
           <Checkbox
@@ -225,8 +210,7 @@ export function CreateAccountStep({ form, update, authedUser, onAuthenticated }:
             }}
             label={
               <span className="text-small text-muted-foreground">
-                I agree to Recall's <InlineLink to="/terms" className="text-small">Terms</InlineLink> and{' '}
-                <InlineLink to="/privacy" className="text-small">Privacy Policy</InlineLink>.
+                I understand this is an early beta and AI features are unavailable.
               </span>
             }
           />
@@ -238,6 +222,7 @@ export function CreateAccountStep({ form, update, authedUser, onAuthenticated }:
         </Button>
       </form>
 
+      <GuestButton disabled={busy} />
       <Caption className="text-center text-subtle-foreground">
         Already have an account? <InlineLink to="/login" className="text-caption">Sign in</InlineLink>
       </Caption>

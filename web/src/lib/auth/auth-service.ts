@@ -1,7 +1,9 @@
+import { exitGuest, isGuestSession } from '@/lib/beta'
 import {
   GoogleAuthProvider,
   signInWithPopup,
   signInWithRedirect,
+  getRedirectResult,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   updateProfile,
@@ -36,7 +38,7 @@ export class AuthCancelledError extends Error {
 }
 
 /** The synthetic user used in demo mode (VITE_RECALL_DEMO=true) — no real auth. */
-export const DEMO_USER: AuthUser = { id: 'demo-user', name: 'Recall Demo', email: 'demo@recall.app' }
+export const DEMO_USER: AuthUser = { id: 'demo-user', name: 'Guest', email: 'Local sample workspace' }
 
 export function toAuthUser(user: User): AuthUser {
   return {
@@ -75,6 +77,7 @@ export async function signInWithGoogle(): Promise<AuthResult> {
 
   const auth = getFirebaseAuth()
   const provider = new GoogleAuthProvider()
+  provider.setCustomParameters({ prompt: 'select_account' })
   try {
     const cred = await signInWithPopup(auth, provider)
     return { user: toAuthUser(cred.user) }
@@ -111,7 +114,7 @@ export async function signUpWithPassword(params: { name: string; email: string; 
   if (!email || !password) throw new Error('Email and password are required.')
   const cleanName = name.trim() || email.split('@')[0]
   if (typeof window !== 'undefined' && workspaceName?.trim()) {
-    window.localStorage.setItem('recall:pending-workspace-name', workspaceName.trim())
+    try { window.localStorage.setItem('recall:pending-workspace-name', workspaceName.trim()) } catch { /* optional */ }
   }
   if (forceDemoMode) {
     await new Promise((r) => setTimeout(r, 400))
@@ -124,7 +127,7 @@ export async function signUpWithPassword(params: { name: string; email: string; 
 
 /** Maps a Firebase Auth error code to a short, user-safe message for the login/sign-up form. */
 export function authErrorMessage(err: unknown, fallback: string): string {
-  const code = (err as { code?: string }).code ?? ''
+  const code = err && typeof err === 'object' && 'code' in err ? err.code : ''
   switch (code) {
     case 'auth/email-already-in-use':
       return 'An account with this email already exists. Try signing in instead.'
@@ -139,12 +142,18 @@ export function authErrorMessage(err: unknown, fallback: string): string {
       return 'No account found for this email.'
     case 'auth/network-request-failed':
       return "Couldn't reach the server. Check your connection and try again."
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Wait a moment and try again.'
+    case 'auth/unauthorized-domain':
+    case 'auth/operation-not-allowed':
+      return 'This sign-in method is unavailable here. Try email sign-in or contact support.'
     default:
       return fallback
   }
 }
 
 export async function signOutUser(): Promise<void> {
+  if (isGuestSession()) { exitGuest(); return }
   if (forceDemoMode) return
   await signOut(getFirebaseAuth())
 }
@@ -253,24 +262,42 @@ export function subscribeToAuth(cb: (user: AuthUser | null) => void): () => void
     return () => {}
   }
   const auth = getFirebaseAuth()
-  return onAuthStateChanged(auth, async (user) => {
+  let active = true
+  let generation = 0
+  const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    const current = ++generation
+    const isCurrent = () => active && current === generation && auth.currentUser === user
     if (!user) {
-      cb(null)
+      if (isCurrent()) cb(null)
       return
     }
     try {
-      await user.getIdToken(true) // hits Firebase — throws if the account was deleted/disabled/revoked
-      cb(toAuthUser(user))
+      await user.getIdToken(true) // Preserve deleted/disabled-account detection during hydration.
+      if (isCurrent()) cb(toAuthUser(user))
     } catch (err) {
+      if (!isCurrent()) return
       const code = (err as { code?: string }).code ?? ''
       const invalidAccount =
         code.startsWith('auth/user-') || code === 'auth/invalid-user-token' || code === 'auth/token-expired' || code === 'auth/invalid-credential'
       if (invalidAccount) {
         await signOut(auth).catch(() => {})
-        cb(null)
+        if (isCurrent()) cb(null)
       } else {
         cb(toAuthUser(user)) // offline/transient — trust the cached user
       }
     }
   })
+  return () => {
+    active = false
+    generation++
+    unsubscribe()
+  }
+}
+
+// Consume redirect errors once, including under React StrictMode. Firebase restores the user
+// through the same auth observer used by popup/password sign-in; forms never publish auth state.
+let redirectResult: Promise<void> | undefined
+export function finishRedirectSignIn(): Promise<void> {
+  if (forceDemoMode) return Promise.resolve()
+  return redirectResult ??= getRedirectResult(getFirebaseAuth()).then(() => {})
 }
