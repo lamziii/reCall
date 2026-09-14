@@ -5,26 +5,11 @@ import { cn } from '@/lib/utils'
 import { SectionShell } from '../section-shell'
 
 const FAQS = [
-  {
-    q: 'How is this different from meeting notes?',
-    a: 'Notes tools hand you a summary and stop. Recall turns every meeting into structured, linked knowledge that stays searchable and compounds over time.',
-  },
-  {
-    q: 'Which meetings does it work with?',
-    a: 'In person and any video call — Zoom, Google Meet, Microsoft Teams. Recall joins, captures, and processes automatically.',
-  },
-  {
-    q: 'Is my data used to train AI?',
-    a: 'Never. Your conversations train no model, are encrypted in transit and at rest, and can be exported or deleted anytime.',
-  },
-  {
-    q: 'Can I control who sees what?',
-    a: 'Yes — roles, workspaces, and per-meeting permissions. Business plans add SSO and SCIM.',
-  },
-  {
-    q: 'What does it cost to start?',
-    a: 'Free, no card required. Paid plans add team workspaces, longer retention, and admin controls.',
-  },
+  { q: 'What can I try in the beta?', a: 'Explore notes, tasks, projects, and meetings. Use a guest workspace with sample content, or create an account to start a cloud workspace.' },
+  { q: 'Do the AI features work yet?', a: 'Not yet. AI chat, transcription, and automatic summaries are unavailable. We are actively developing Recall and seeking investment to fund AI processing.' },
+  { q: 'Do I need an account or a credit card?', a: 'Neither is needed to explore. Choose Continue as Guest to try a sample workspace. Guest changes stay in your browser and do not transfer when you create an account.' },
+  { q: 'Can I use Recall on my phone?', a: 'This beta is desktop-only. Open it on a computer with a window at least 1024 pixels wide. Mobile access will be considered in a future release.' },
+  { q: 'Does Recall join my calls automatically?', a: 'No. Automatic meeting bots and integrations are not available in this beta. You control the recordings and notes you create.' },
 ]
 
 function FaqItem({ q, a, index }: { q: string; a: string; index: number }) {

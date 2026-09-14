@@ -1,3 +1,4 @@
+import { GuestButton } from '@/components/beta/beta-notice'
 import { useNavigate } from '@/lib/router-compat'
 import { ArrowRight } from '@/components/icons'
 import { Container } from '@/components/layout/container'
@@ -18,13 +19,6 @@ export function Hero() {
 
       <Container width="page">
         <div className="flex flex-col items-start">
-          <Reveal className="mb-5">
-            <span className="inline-flex items-center gap-2 text-caption font-medium uppercase tracking-[0.14em] text-subtle-foreground">
-              <span className="size-1 rounded-full bg-accent" aria-hidden />
-              AI memory for organizations
-            </span>
-          </Reveal>
-
           <Reveal delay={0.08}>
             <h1 className="mb-6 text-[clamp(2.5rem,1.75rem+4vw,5rem)] font-semibold leading-[1.04] tracking-[-0.03em] text-foreground">
               Turn every conversation
@@ -35,24 +29,22 @@ export function Hero() {
 
           <Reveal delay={0.16}>
             <BodyLarge className="max-w-[480px] text-muted-foreground">
-              Recall records your meetings, understands what happened, and turns them into decisions, tasks, and
-              knowledge your team can search forever.
+              A calmer place for your meetings, notes, tasks, and projects. Explore the workspace today. AI features are coming in a future release.
             </BodyLarge>
           </Reveal>
 
           <Reveal delay={0.22}>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-start">
               <Button size="lg" rightIcon={<ArrowRight />} onClick={() => navigate('/onboarding')}>
-                Start for free
+                Create a workspace
               </Button>
-              <Button variant="secondary" size="lg" onClick={() => navigate('/plans')}>
-                See pricing
-              </Button>
+              <div className="sm:w-64"><GuestButton /></div>
             </div>
           </Reveal>
         </div>
 
         <Reveal delay={0.3} className="mt-14">
+          <p className="mb-3 text-caption text-muted-foreground">Preview · AI coming soon</p>
           <div className="relative isolate">
             <div aria-hidden className="hero-dashboard-ambient pointer-events-none absolute inset-x-0 -top-24 -z-10 h-[460px] blur-2xl" />
             <div aria-hidden className="hero-dashboard-halo pointer-events-none absolute -inset-3 rounded-2xl blur-[6px]" />

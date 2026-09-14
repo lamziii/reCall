@@ -56,9 +56,9 @@ export function AppHomePage() {
         <div className="flex flex-1 items-center justify-center">
           <EmptyState
             icon={<Home />}
-            title="Start building your team's memory"
-            description="Record your first session to see how Recall organizes decisions, tasks, and knowledge."
-            action={<Button onClick={() => navigate('/app/record')}>Record a session</Button>}
+            title="A fresh workspace. A clear next step."
+            description="Start with a note, then add tasks and projects as your work takes shape. AI features are coming in a future release."
+            action={<Button onClick={() => navigate('/app/notes/new')}>Create your first note</Button>}
           />
         </div>
       </PageContainer>

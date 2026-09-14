@@ -176,3 +176,25 @@
 
   --color-focus-ring: oklch(50% 0.16 258);
 }
+
+/* Public beta: neutral controls in both themes. Status colors retain their meaning. */
+:root, [data-theme='dark'] {
+  --color-accent: #ededed;
+  --color-accent-hover: #ffffff;
+  --color-accent-active: #d4d4d4;
+  --color-accent-foreground: #101010;
+  --color-accent-muted: #ffffff12;
+  --color-border-accent: #737373;
+  --color-focus-ring: #a3a3a3;
+  --color-surface-selected: #ffffff0d;
+}
+[data-theme='light'] {
+  --color-accent: #202020;
+  --color-accent-hover: #090909;
+  --color-accent-active: #404040;
+  --color-accent-foreground: #ffffff;
+  --color-accent-muted: #0000000a;
+  --color-border-accent: #737373;
+  --color-focus-ring: #525252;
+  --color-surface-selected: #00000008;
+}

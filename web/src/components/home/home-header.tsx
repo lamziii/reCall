@@ -1,3 +1,4 @@
+import { isGuestSession } from '@/lib/beta'
 import { Mic, Upload } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Caption, H2, Small } from '@/components/typography'
@@ -32,7 +33,7 @@ export function HomeHeader({
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="flex flex-col gap-1.5">
         <Caption className="text-subtle-foreground">{greeting.dateLabel}</Caption>
-        <H2 as="h1">{personalized ? `${greetingWord}, ${greeting.userName}` : 'Home'}</H2>
+        <H2 as="h1">{personalized ? `${greetingWord}, ${isGuestSession() ? 'Guest' : greeting.userName}` : 'Home'}</H2>
         {personalized && (
           <Small className="text-muted-foreground">Here's what needs your attention across {greeting.workspaceName}.</Small>
         )}

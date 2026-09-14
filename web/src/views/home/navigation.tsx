@@ -14,7 +14,7 @@ const LINKS = [
   { label: 'How it works', href: '/#how' },
   { label: 'Search', href: '/#search' },
   { label: 'Security', href: '/#security' },
-  { label: 'Pricing', href: '/plans' },
+  { label: 'Beta', href: '/#beta' },
 ]
 
 /**
@@ -85,7 +85,7 @@ export function Navigation() {
                 Sign in
               </Button>
               <Button size="sm" onClick={() => navigate('/onboarding')}>
-                Start free
+                Try the beta
               </Button>
             </>
           )}
@@ -125,7 +125,7 @@ export function Navigation() {
                   <Button variant="secondary" onClick={() => navigate('/login')}>
                     Sign in
                   </Button>
-                  <Button onClick={() => navigate('/onboarding')}>Start free</Button>
+                  <Button onClick={() => navigate('/onboarding')}>Try the beta</Button>
                 </>
               )}
             </div>
