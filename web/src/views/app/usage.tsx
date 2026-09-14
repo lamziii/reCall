@@ -144,7 +144,7 @@ export function UsagePage() {
   }
 
   async function runPurchase() {
-    if (!purchase) return;
+    if (!purchase || purchasing || isLiveMode) return;
     setPurchasing(true);
     try {
       await purchase.run();
@@ -270,7 +270,8 @@ export function UsagePage() {
       </Card>
 
       <div className="mt-8 mb-10 flex flex-col gap-4">
-        <Label as="span">Buy more usage</Label>
+        <Label as="span">Additional usage</Label>
+        {isLiveMode && <Small className="text-muted-foreground">Usage purchases are not available yet.</Small>}
         <Tabs defaultValue="hours">
           <TabList>
             <Tab value="hours">Recording hours</Tab>
@@ -292,6 +293,7 @@ export function UsagePage() {
                     <Button
                       variant="secondary"
                       fullWidth
+                      disabled={isLiveMode}
                       leftIcon={<CreditCard />}
                       onClick={() =>
                         setPurchase({
@@ -325,6 +327,7 @@ export function UsagePage() {
                     <Button
                       variant="secondary"
                       fullWidth
+                      disabled={isLiveMode}
                       leftIcon={<CreditCard />}
                       onClick={() =>
                         setPurchase({

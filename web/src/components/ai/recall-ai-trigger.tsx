@@ -10,14 +10,16 @@ import { RecallAiIcon } from './recall-ai-icon'
  */
 export function RecallAiTrigger({ open, onClick }: { open: boolean; onClick: () => void }) {
   return (
-    <Tooltip content="Recall AI">
+    <Tooltip content="Recall AI · Beta · Coming soon">
       <button
         type="button"
+        data-tour="ai"
         aria-label="Open Recall AI"
         aria-pressed={open}
         onClick={onClick}
         className={cn(
           buttonVariants({ variant: 'ghost', size: 'icon-md' }),
+          'size-11 sm:size-9',
           open && 'bg-surface-active text-foreground',
         )}
       >

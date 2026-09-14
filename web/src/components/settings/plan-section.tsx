@@ -39,12 +39,12 @@ export function PlanSection() {
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2.5">
         <Label as="span">Plan</Label>
-        <Small className="text-muted-foreground">Choose the plan that fits how you use Recall.</Small>
+        <Small className="text-muted-foreground">{isLiveMode ? 'Plan changes are not available yet. Your current plan is shown below.' : 'Choose the plan that fits how you use Recall.'}</Small>
         <SegmentedControl
           aria-label="Plan"
           value={plan}
           onChange={(value) => void handlePlanChange(value as PlanTier)}
-          options={PLAN_OPTIONS}
+          options={PLAN_OPTIONS.map((option) => ({ ...option, disabled: isLiveMode }))}
           className="mt-1.5 w-fit"
         />
         <Caption className="text-subtle-foreground">

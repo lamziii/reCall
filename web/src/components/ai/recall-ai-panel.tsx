@@ -1,3 +1,5 @@
+import { AI_AVAILABLE } from '@/lib/beta'
+import { AiUnavailable } from '@/components/beta/beta-notice'
 import { useEffect } from 'react'
 import { useNavigate } from '@/lib/router-compat'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
@@ -57,6 +59,7 @@ export function RecallAiPanel({ open, onClose }: { open: boolean; onClose: () =>
             }}
             onClose={onClose}
           />
+          {!AI_AVAILABLE ? <AiUnavailable /> : <>
           <RecallAiThread
             messages={ai.messages}
             state={ai.state}
@@ -65,6 +68,7 @@ export function RecallAiPanel({ open, onClose }: { open: boolean; onClose: () =>
             onRetry={ai.retry}
           />
           <RecallAiComposer onSend={ai.send} onStop={ai.stop} streaming={busy} />
+          </>}
         </motion.aside>
       )}
     </AnimatePresence>

@@ -1,3 +1,5 @@
+import { AI_AVAILABLE } from '@/lib/beta'
+import { AiUnavailable } from '@/components/beta/beta-notice'
 import { Plus, Pin, PinSolid, Trash2 } from '@/components/icons'
 import { useRecallAiStore, type AiChat } from '@/lib/ai/recall-ai-provider'
 import { useAiContext } from '@/lib/ai/use-ai-context'
@@ -54,6 +56,9 @@ function ChatRow({
 }
 
 export function AssistantPage() {
+  return AI_AVAILABLE ? <AvailableAssistant /> : <AiUnavailable />
+}
+function AvailableAssistant() {
   const ai = useRecallAiStore()
   const context = useAiContext()
   const busy = ai.state === 'connecting' || ai.state === 'streaming'

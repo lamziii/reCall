@@ -1,3 +1,4 @@
+import { AI_AVAILABLE, AI_BETA_MESSAGE } from '@/lib/beta'
 import { getFirebaseAuth } from '@/lib/firebase/auth'
 import { recallAiChatUrl } from '@/lib/firebase/config'
 import { getRuntimePreferences } from '@/settings/runtime'
@@ -26,6 +27,7 @@ export interface StreamChatOptions {
  * Abort via the passed AbortSignal (the panel's Stop button / closing the panel).
  */
 export async function streamRecallAiChat({ messages, workspaceId, context, signal, onEvent }: StreamChatOptions): Promise<void> {
+  if (!AI_AVAILABLE) throw new RecallAiError(AI_BETA_MESSAGE, 'beta')
   const user = getFirebaseAuth().currentUser
   if (!user) throw new RecallAiError('You need to be signed in to use Recall AI.', 'auth')
   const token = await user.getIdToken()
