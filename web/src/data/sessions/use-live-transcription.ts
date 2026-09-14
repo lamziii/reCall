@@ -1,3 +1,4 @@
+import { AI_AVAILABLE } from '@/lib/beta'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getLocalAudioBlob } from '@/data/live/local-audio'
 import { setTranscriptionStatus } from '@/data/live/live-store'
@@ -48,7 +49,7 @@ export function useLiveTranscription(
   sessionRef.current = session
 
   const run = useCallback(async () => {
-    if (!sessionId || activeRef.current) return
+    if (!AI_AVAILABLE || !sessionId || activeRef.current) return
     activeRef.current = true
     setActive(true)
     setStageIndex(0)

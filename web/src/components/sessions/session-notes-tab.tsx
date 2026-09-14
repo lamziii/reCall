@@ -8,18 +8,20 @@
  * Session / dock / PiP wrote — via saveSessionNote. Legacy plain-text notes render correctly
  * (migration-on-read via toNotesDoc). Existing 'moment' marks are preserved on edit.
  */
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { Flag } from '@/components/icons'
 import { Small } from '@/components/typography'
 import { useAuth } from '@/lib/auth/auth-context'
 import { RichNotesEditor } from '@/components/recording/rich-notes-editor'
 import { saveSessionNote } from '@/data/active-session/notes-store'
-import { toNotesDoc, type NotesDoc } from '@/data/active-session/notes-doc'
+import { toNotesDoc, structuredNotesToPlainText } from '@/data/active-session/notes-doc'
 import { useNotesEditorOptions } from '@/data/notes/use-notes-editor-options'
 import { useRecallPreferences } from '@/settings/settings-context'
 import type { SessionUserNoteDoc } from '@/data/live/types'
+import { useNoteAutosave, type NoteDraft } from '@/data/notes/use-note-autosave'
+import { Button } from '@/components/ui/button'
+import { Alert } from '@/components/feedback'
 
-const SAVE_DEBOUNCE_MS = 1500
 
 function fmt(total: number): string {
   const m = Math.floor(total / 60)
@@ -27,7 +29,12 @@ function fmt(total: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
-export function SessionNotesTab({
+export function SessionNotesTab(props: { sessionId: string; workspaceId: string; userNotes: Record<string, SessionUserNoteDoc> | undefined }) {
+  const { user } = useAuth()
+  return <SessionNotesEditor key={`${user?.id}:${props.sessionId}`} {...props} />
+}
+
+function SessionNotesEditor({
   sessionId,
   workspaceId,
   userNotes,
@@ -42,34 +49,13 @@ export function SessionNotesTab({
   const editorOptions = useNotesEditorOptions()
   const { preferences } = useRecallPreferences()
 
-  // Seed once (migration-on-read: legacy plain-text → doc). Marks preserved on save.
-  const initialDoc = useMemo(() => toNotesDoc(note), [sessionId]) // eslint-disable-line react-hooks/exhaustive-deps
   const marksRef = useRef(note?.marks ?? [])
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  async function persist(doc: NotesDoc, plainText: string) {
-    setSaveState('saving')
-    try {
-      await saveSessionNote(sessionId, {
-        content: plainText,
-        doc,
-        marks: marksRef.current, // preserve line + moment marks
-        authorId,
-        workspaceId,
-        updatedAtMs: Date.now(),
-      })
-      setSaveState('saved')
-    } catch {
-      setSaveState('idle')
-    }
-  }
-
-  function handleChange(doc: NotesDoc, plainText: string) {
-    setSaveState('saving')
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => void persist(doc, plainText), SAVE_DEBOUNCE_MS)
-  }
+  const save = useCallback(async (draft: NoteDraft) => {
+    if (!draft.doc) return
+    await saveSessionNote(sessionId, { content: structuredNotesToPlainText(draft.doc), doc: draft.doc, marks: marksRef.current, authorId, workspaceId, updatedAtMs: Date.now() })
+  }, [sessionId, authorId, workspaceId])
+  const autosave = useNoteAutosave(`recall:meeting-note-draft:${authorId}:${sessionId}`, save)
+  const initialDoc = useMemo(() => autosave.initialDraft?.doc ?? toNotesDoc(note), [sessionId, authorId, autosave.initialDraft]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const moments = (marksRef.current ?? [])
     .filter((m) => m.kind === 'moment')
@@ -83,16 +69,18 @@ export function SessionNotesTab({
           <Small className="text-subtle-foreground">Notes you captured during this session.</Small>
         </div>
         <span className="text-caption text-subtle-foreground transition-fast" aria-live="polite">
-          {saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved' : ''}
+          {autosave.status === 'saving' ? 'Saving…' : autosave.status === 'error' ? 'Not saved' : 'Saved'}
         </span>
       </div>
+
+      {(autosave.status === 'error' || autosave.localError) && <div><Alert variant="danger" title={autosave.localError ? 'Keep this page open until changes are saved.' : 'Unsaved changes recovered. Retry saving when connected.'} /><Button variant="secondary" onClick={() => { void autosave.flush() }}>Retry save</Button></div>}
 
       {/* The user's own notebook — quiet, distinct from AI review content. Editable after the meeting. */}
       <div className="min-h-[280px] rounded-lg border border-border-subtle bg-surface p-4">
         <RichNotesEditor
           key={sessionId}
           initialDoc={initialDoc}
-          onChange={handleChange}
+          onChange={(doc) => autosave.stage({ doc })}
           options={editorOptions}
           uploadTarget={{ workspaceId, authorId, noteId: sessionId }}
           placeholder="You didn't capture notes during this session. You can add them here.  /  for blocks"

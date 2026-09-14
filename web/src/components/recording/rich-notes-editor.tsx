@@ -344,6 +344,9 @@ export function RichNotesEditor({
       scrollThreshold: { top: 80, bottom: compact ? SCROLL_MARGIN_COMPACT : SCROLL_MARGIN_FULL, left: 0, right: 0 },
       scrollMargin: { top: 80, bottom: compact ? SCROLL_MARGIN_COMPACT : SCROLL_MARGIN_FULL, left: 0, right: 0 },
       attributes: {
+        role: 'textbox',
+        'aria-label': 'Note content',
+        'aria-multiline': 'true',
         spellcheck: String(opts.spellcheck),
         class: cn(
           'recall-notes-prose focus:outline-none',

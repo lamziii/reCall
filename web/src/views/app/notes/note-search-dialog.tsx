@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { NotebookText, Video } from '@/components/icons'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { SearchInput } from '@/components/forms/search-input'
 import { displayTitle, notePreview, searchNotes, sortNotes, type NoteListItem } from '@/data/notes/note-model'
 import { cn } from '@/lib/utils'
@@ -48,6 +48,7 @@ export function NoteSearchDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showClose={false} className="w-[min(36rem,92vw)] overflow-hidden p-0">
+        <DialogTitle className="sr-only">Search notes</DialogTitle>
         <div className="border-b border-border-subtle p-2">
           <SearchInput
             ref={inputRef}

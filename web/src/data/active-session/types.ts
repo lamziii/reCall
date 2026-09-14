@@ -24,7 +24,7 @@ const TRANSITIONS: Record<ActiveSessionStatus, ActiveSessionStatus[]> = {
   uploading: ['processing', 'failed'],
   processing: ['completed', 'failed'],
   completed: ['idle'],
-  failed: ['idle'],
+  failed: ['idle', 'stopping'],
 }
 
 export function canTransition(from: ActiveSessionStatus, to: ActiveSessionStatus): boolean {

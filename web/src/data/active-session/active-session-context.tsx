@@ -22,6 +22,7 @@ import { useAuth } from '@/lib/auth/auth-context'
 import { useWorkspace } from '@/data/live/workspace-context'
 import { useAudioRecorder } from '@/data/recording/use-audio-recorder'
 import { createSession } from '@/data/live/live-store'
+import type { AudioRecorderResult } from '@/data/recording/recording-types'
 import { putLocalAudio } from '@/data/live/local-audio'
 import { putLocalNote, deleteLocalNote } from './local-notes'
 import { saveSessionNote } from './notes-store'
@@ -48,6 +49,8 @@ export interface ActiveSessionContextValue {
   /** Low-frequency: the AnalyserNode reference (changes once per session). Amplitude read via rAF. */
   analyser: AnalyserNode | null
   isActive: boolean
+  hasPendingAudio: boolean
+  downloadAudio: () => void
   start: (setup: ActiveSessionSetup) => Promise<void>
   end: () => Promise<void>
   cancel: () => Promise<void>
@@ -84,6 +87,9 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
   const [title, setTitle] = useState('')
   const [noteSaveState, setNoteSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [hasPendingAudio, setHasPendingAudio] = useState(false)
+  const pendingAudio = useRef<AudioRecorderResult | null>(null)
+  const lifecycle = useRef(0)
 
   // Notes canonical value (not React state — avoids per-keystroke rerenders of every consumer).
   // Subscribers (the notebook instances) are notified so main window + PiP companion stay in sync.
@@ -218,7 +224,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
 
   // Warn before a hard refresh/close while recording (can't preserve a live MediaRecorder — honest).
   useEffect(() => {
-    if (status !== 'recording') return
+    if (!isSessionActive(status) && !hasPendingAudio) return
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       void writeLocal() // best-effort; do not rely on this alone
       e.preventDefault()
@@ -226,12 +232,15 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
     }
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [status, writeLocal])
+  }, [status, hasPendingAudio, writeLocal])
 
   // ---- lifecycle -----------------------------------------------------------
   const start = useCallback(
     async (setup: ActiveSessionSetup) => {
+      if (pendingAudio.current) return
+      if (statusRef.current === 'failed') move('idle')
       if (statusRef.current !== 'idle') return // guard double-start
+      const current = ++lifecycle.current
       setErrorMessage(null)
       if (!move('preparing')) return
       setTitle(setup.title || 'Untitled session')
@@ -258,6 +267,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
         return
       }
 
+      if (current !== lifecycle.current) return
       sessionIdRef.current = newId
       setSessionId(newId)
       notesRef.current = { doc: EMPTY_DOC, plainText: '', marks: [] }
@@ -265,6 +275,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
       setNoteSaveState('idle')
 
       const ok = await recorder.start()
+      if (current !== lifecycle.current) return
       if (!ok) {
         setErrorMessage(recorder.errorMessage ?? 'Microphone unavailable.')
         move('failed')
@@ -272,7 +283,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
       }
       move('recording')
     },
-    [authorId, workspaceId, recorder, move],
+    [authorId, workspaceId, recorder, move, notifyNotes],
   )
 
   const finalize = useCallback(
@@ -296,38 +307,56 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
     setSessionId(null)
     setTitle('')
     setNoteSaveState('idle')
+    pendingAudio.current = null
+    setHasPendingAudio(false)
     notesRef.current = { doc: EMPTY_DOC, plainText: '', marks: [] }
     notifyNotes()
   }, [notifyNotes])
 
   const end = useCallback(async () => {
-    if (statusRef.current !== 'recording') return // guard double-end / invalid state
+    if (statusRef.current !== 'recording' && !(statusRef.current === 'failed' && pendingAudio.current)) return
     const sid = sessionIdRef.current
+    if (!sid) return
+    setErrorMessage(null)
     move('stopping')
-    const result = await recorder.stop()
-
-    move('uploading')
-    await flushNotes()
-    const hasAudio = Boolean(result?.blob)
     try {
-      if (result?.blob && sid) await putLocalAudio(sid, result.blob)
+      const audio = pendingAudio.current ?? await recorder.stop()
+      pendingAudio.current = audio
+      setHasPendingAudio(Boolean(audio?.blob.size))
+      move('uploading')
+      await flushNotes()
+      if (audio?.blob.size) await putLocalAudio(sid, audio.blob)
+      await finalize(audio?.durationSeconds ?? 0, Boolean(audio?.blob.size))
+      move('processing')
+      resetToIdle()
+      router.push(`/app/sessions/${sid}`)
     } catch {
-      /* handled below via finalize (failed status) if needed */
+      setErrorMessage('Your recording could not be saved. Keep this page open, retry saving, or download the audio.')
+      move('failed')
     }
-    try {
-      await finalize(result?.durationSeconds ?? 0, hasAudio && Boolean(result?.blob))
-    } catch {
-      /* leave the session doc as-is; the review page still opens */
-    }
-
-    move('processing')
-    const target = sid ? `/app/sessions/${sid}` : '/app/sessions'
-    resetToIdle() // clears the global dock; the review page owns the flow from here
-    router.push(target)
   }, [recorder, flushNotes, finalize, resetToIdle, router, move])
 
+  // Device removal/recorder failure still emits final audio. Persist it through the same end flow.
+  useEffect(() => {
+    if (recorder.status === 'stopped' && status === 'recording') void end()
+  }, [recorder.status, status, end])
+  useEffect(() => () => { lifecycle.current++ }, [])
+
+  const downloadAudio = useCallback(() => {
+    const audio = pendingAudio.current
+    if (!audio) return
+    const url = URL.createObjectURL(audio.blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `recall-recording.${audio.mimeType.includes('mp4') ? 'm4a' : audio.mimeType.includes('ogg') ? 'ogg' : 'webm'}`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }, [])
+
   const cancel = useCallback(async () => {
-    // Discard: stop the mic, keep the (empty) session doc, drop local notes.
+    if (pendingAudio.current) return // Failed saves remain recoverable until successfully persisted.
+    lifecycle.current++
+    // Discard: stop the mic, keep the session doc, drop local notes.
     await recorder.stop().catch(() => {})
     const sid = sessionIdRef.current
     if (sid) await deleteLocalNote(sid, authorId).catch(() => {})
@@ -345,6 +374,8 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
       noteSaveState,
       analyser: recorder.analyserNode,
       isActive: isSessionActive(status),
+      hasPendingAudio,
+      downloadAudio,
       start,
       end,
       cancel,
@@ -356,7 +387,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
       getNotesDoc,
       markMoment,
     }),
-    [status, sessionId, title, recorder.elapsedSeconds, recorder.deviceLabel, recorder.analyserNode, errorMessage, noteSaveState, start, end, cancel, updateNotes, getNotes, flushNotes, subscribeNotes, getNotesContent, getNotesDoc, markMoment],
+    [status, hasPendingAudio, downloadAudio, sessionId, title, recorder.elapsedSeconds, recorder.deviceLabel, recorder.analyserNode, errorMessage, noteSaveState, start, end, cancel, updateNotes, getNotes, flushNotes, subscribeNotes, getNotesContent, getNotesDoc, markMoment],
   )
 
   return <ActiveSessionContext.Provider value={value}>{children}</ActiveSessionContext.Provider>

@@ -114,10 +114,10 @@ export function LiveRecordSessionPage() {
     return (
       <PageContainer>
         <ErrorState
-          title="Recording couldn't start"
+          title={session.hasPendingAudio ? "Recording needs saving" : "Recording couldn’t start"}
           description={session.errorMessage ?? 'Something went wrong. Please try again.'}
-          onRetry={handleStartSession}
-          onBack={() => setStep('info')}
+          onRetry={session.hasPendingAudio ? () => { void session.end() } : handleStartSession}
+          onBack={() => { void session.cancel(); setStep('info') }}
         />
       </PageContainer>
     )

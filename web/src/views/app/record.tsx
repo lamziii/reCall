@@ -1,3 +1,5 @@
+import { AI_AVAILABLE } from '@/lib/beta'
+import { BetaNotice } from '@/components/beta/beta-notice'
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@/lib/router-compat'
 import { Home, Mic } from '@/components/icons'
@@ -24,7 +26,7 @@ const ACTIVE_STATUSES = new Set(['requesting-permission', 'recording', 'paused',
 export function RecordSessionPage() {
   // Live mode: paste-transcript New Session flow (the reliable AI demo path). Demo mode keeps
   // the existing localStorage-backed audio recording experience.
-  return isLiveMode ? <LiveRecordSessionPage /> : <DemoRecordSessionPage />
+  return <><div className="mx-auto w-full max-w-3xl px-6 pt-6"><BetaNotice /></div>{isLiveMode ? <LiveRecordSessionPage /> : <DemoRecordSessionPage />}</>
 }
 
 function DemoRecordSessionPage() {
@@ -41,7 +43,7 @@ function DemoRecordSessionPage() {
   const limitMinutes = PLANS[plan].maxHoursPerMonth * 60
   const overLimit = usedMinutes >= limitMinutes
   const isRecordingLike = recorder.status === 'recording' || recorder.status === 'paused'
-  const speech = useSpeechRecognition({ active: recorder.status === 'recording', lang: setupValues?.language ?? 'en-US' })
+  const speech = useSpeechRecognition({ active: AI_AVAILABLE && recorder.status === 'recording', lang: setupValues?.language ?? 'en-US' })
 
   useEffect(() => {
     if (!isRecordingLike) return

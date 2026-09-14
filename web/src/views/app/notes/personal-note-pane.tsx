@@ -16,13 +16,13 @@ import { useAuth } from '@/lib/auth/auth-context'
 import { useWorkspace } from '@/data/live/workspace-context'
 import { createNote, getNote, subscribeFolders, updateNote } from '@/data/notes/notes-store'
 import { asPaperStyle, displayTitle, type NoteFolderDoc, type PersonalNoteDoc } from '@/data/notes/note-model'
-import type { NotesDoc } from '@/data/active-session/notes-doc'
+import { useNoteAutosave, type NoteDraft } from '@/data/notes/use-note-autosave'
+import { Alert, useToast } from '@/components/feedback'
 import { useRecallPreferences } from '@/settings/settings-context'
 import { PageStyleItems } from '@/components/notes/page-style-menu'
-import { NOTES_BASE, notePath } from './routes'
+import { NOTES_ALL, notePath } from './routes'
 import { NoteEditorFrame, type Crumb } from './note-editor-frame'
 
-const SAVE_DEBOUNCE_MS = 1000
 
 /** Walks folder → parent chain into ordered breadcrumb labels (root first). */
 function folderCrumbs(folders: NoteFolderDoc[], folderId: string | null): string[] {
@@ -42,6 +42,11 @@ function folderCrumbs(folders: NoteFolderDoc[], folderId: string | null): string
 
 export function PersonalNotePane() {
   const { id } = useParams<{ id: string }>()
+  const { user } = useAuth()
+  return <PersonalNoteEditor key={`${user?.id}:${id}`} id={id} />
+}
+
+function PersonalNoteEditor({ id }: { id?: string }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { workspaceId } = useWorkspace()
@@ -49,12 +54,14 @@ export function PersonalNotePane() {
   const authorId = user?.id ?? 'unknown'
 
   const [note, setNote] = useState<PersonalNoteDoc | null>(null)
-  const [status, setStatus] = useState<'loading' | 'saving' | 'saved' | 'notfound'>('loading')
+  const [status, setStatus] = useState<'loading' | 'saved' | 'notfound' | 'error'>('loading')
+  const [attempt, setAttempt] = useState(0)
+  const { toast } = useToast()
   const [folders, setFolders] = useState<NoteFolderDoc[]>([])
 
-  const pending = useRef<{ title?: string; doc?: NotesDoc }>({})
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const savingId = useRef<string | null>(null)
+  const creating = useRef<Promise<string> | null>(null)
+  const save = useCallback(async (draft: NoteDraft) => { if (id && id !== 'new') await updateNote(id, draft) }, [id])
+  const autosave = useNoteAutosave(`recall:note-draft:${authorId}:${id}`, save)
 
   useEffect(() => subscribeFolders(workspaceId, authorId, setFolders), [workspaceId, authorId])
 
@@ -63,7 +70,8 @@ export function PersonalNotePane() {
     async function run() {
       if (!id) return
       if (id === 'new') {
-        const newId = await createNote({ workspaceId, authorId, paperStyle: preferences.notes.defaultPaperStyle })
+        creating.current ??= createNote({ workspaceId, authorId, paperStyle: preferences.notes.defaultPaperStyle }).catch((error: unknown) => { creating.current = null; throw error })
+        const newId = await creating.current
         if (!cancelled) navigate(notePath(newId), { replace: true })
         return
       }
@@ -74,44 +82,18 @@ export function PersonalNotePane() {
         setStatus('notfound')
         return
       }
-      savingId.current = loaded.id
-      setNote(loaded)
+      setNote({ ...loaded, ...autosave.initialDraft })
       setStatus('saved')
     }
-    void run()
+    void run().catch(() => { if (!cancelled) setStatus('error') })
     return () => {
       cancelled = true
     }
-  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const flush = useCallback(async () => {
-    const nid = savingId.current
-    if (!nid || (pending.current.title === undefined && pending.current.doc === undefined)) return
-    const patch = pending.current
-    pending.current = {}
-    setStatus('saving')
-    try {
-      await updateNote(nid, patch)
-      setStatus('saved')
-    } catch {
-      setStatus('saving')
-    }
-  }, [])
-
-  const scheduleSave = useCallback(() => {
-    setStatus('saving')
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => void flush(), SAVE_DEBOUNCE_MS)
-  }, [flush])
-
-  useEffect(() => {
-    return () => {
-      if (timer.current) clearTimeout(timer.current)
-      void flush()
-    }
-  }, [flush])
+  }, [id, workspaceId, authorId, preferences.notes.defaultPaperStyle, navigate, autosave.initialDraft, attempt])
 
   const initialDoc = useMemo(() => note?.doc ?? null, [note?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (status === 'error') return <EmptyState title="Couldn't load this note" description="Check your connection and try again." action={<Button onClick={() => setAttempt((value) => value + 1)}>Try again</Button>} />
 
   if (status === 'loading' || id === 'new') {
     return <div className="flex flex-1 items-center justify-center text-small text-subtle-foreground">Loading…</div>
@@ -122,24 +104,29 @@ export function PersonalNotePane() {
         <EmptyState
           title="Note not found"
           description="This note may have been deleted."
-          action={<Button variant="secondary" onClick={() => navigate(NOTES_BASE)}>Back to Notes</Button>}
+          action={<Button variant="secondary" onClick={() => navigate(NOTES_ALL)}>Back to Notes</Button>}
         />
       </div>
     )
   }
 
-  const crumbs: Crumb[] = [{ label: 'Notes', to: NOTES_BASE }, ...folderCrumbs(folders, note.folder_id ?? null).map((label) => ({ label }))]
+  const crumbs: Crumb[] = [{ label: 'Notes', to: NOTES_ALL }, ...folderCrumbs(folders, note.folder_id ?? null).map((label) => ({ label }))]
 
   async function duplicate() {
-    const copyId = await createNote({ workspaceId, authorId, title: `${displayTitle(note!.title)} (copy)`, folderId: note!.folder_id ?? null, doc: note!.doc, paperStyle: asPaperStyle(note!.paper_style) })
+    if (!await autosave.flush()) return
+    const latest = id ? await getNote(id) : null
+    if (!latest) return
+    const copyId = await createNote({ workspaceId, authorId, title: `${displayTitle(latest.title)} (copy)`, folderId: note!.folder_id ?? null, doc: latest.doc, paperStyle: asPaperStyle(note!.paper_style) })
     navigate(notePath(copyId))
   }
 
   async function moveToTrash() {
+    if (!await autosave.flush()) return
     await updateNote(note!.id, { trashed: true })
-    navigate(NOTES_BASE)
+    navigate(NOTES_ALL)
   }
 
+  function reportFailure() { toast({ title: "Couldn't save your change", description: 'Check your connection and try again.', variant: 'danger' }) }
   const actions = (
     <DropdownMenu>
       <DropdownMenuTrigger>
@@ -153,22 +140,22 @@ export function PersonalNotePane() {
           onSelect={() => {
             const favorite = !note.favorite
             setNote((n) => (n ? { ...n, favorite } : n))
-            void updateNote(note.id, { favorite })
+            void updateNote(note.id, { favorite }).catch(reportFailure)
           }}
         >
           {note.favorite ? 'Remove favorite' : 'Add to favorites'}
         </DropdownMenuItem>
-        <DropdownMenuItem icon={<Copy />} onSelect={duplicate}>Duplicate</DropdownMenuItem>
+        <DropdownMenuItem icon={<Copy />} onSelect={() => { void duplicate().catch(reportFailure) }}>Duplicate</DropdownMenuItem>
         <DropdownMenuSeparator />
         <PageStyleItems
           value={asPaperStyle(note.paper_style)}
-          onChange={(paper) => { setNote((n) => (n ? { ...n, paper_style: paper } : n)); void updateNote(note.id, { paperStyle: paper }) }}
+          onChange={(paper) => { setNote((n) => (n ? { ...n, paper_style: paper } : n)); void updateNote(note.id, { paperStyle: paper }).catch(reportFailure) }}
         />
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Move to folder</DropdownMenuLabel>
         <DropdownMenuItem
           icon={note.folder_id === null ? <Check /> : undefined}
-          onSelect={() => { setNote((n) => (n ? { ...n, folder_id: null } : n)); void updateNote(note.id, { folderId: null }) }}
+          onSelect={() => { setNote((n) => (n ? { ...n, folder_id: null } : n)); void updateNote(note.id, { folderId: null }).catch(reportFailure) }}
         >
           Uncategorized
         </DropdownMenuItem>
@@ -176,13 +163,13 @@ export function PersonalNotePane() {
           <DropdownMenuItem
             key={f.id}
             icon={note.folder_id === f.id ? <Check /> : undefined}
-            onSelect={() => { setNote((n) => (n ? { ...n, folder_id: f.id } : n)); void updateNote(note.id, { folderId: f.id }) }}
+            onSelect={() => { setNote((n) => (n ? { ...n, folder_id: f.id } : n)); void updateNote(note.id, { folderId: f.id }).catch(reportFailure) }}
           >
             {f.name}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuItem icon={<Trash2 />} danger onSelect={moveToTrash}>Move to Trash</DropdownMenuItem>
+        <DropdownMenuItem icon={<Trash2 />} danger onSelect={() => { void moveToTrash().catch(reportFailure) }}>Move to Trash</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -192,13 +179,14 @@ export function PersonalNotePane() {
       titleKey={note.id}
       crumbs={crumbs}
       icon={note.icon ?? null}
-      onIconChange={(icon) => { setNote((n) => (n ? { ...n, icon } : n)); void updateNote(note.id, { icon }) }}
+      onIconChange={(icon) => { setNote((n) => (n ? { ...n, icon } : n)); void updateNote(note.id, { icon }).catch(reportFailure) }}
       title={note.title}
-      onTitleChange={(title) => { pending.current.title = title; scheduleSave() }}
+      onTitleChange={(title) => autosave.stage({ title })}
       actions={actions}
-      saveLabel={status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : ''}
+      saveLabel={autosave.status === 'saving' ? 'Saving…' : autosave.status === 'error' ? 'Not saved' : 'Saved'}
+      banner={(autosave.status === 'error' || autosave.localError) && <div className="mb-4"><Alert variant="danger" title={autosave.localError ? 'Changes are not backed up on this device. Keep this page open until saved.' : 'Unsaved changes recovered. Retry saving when connected.'} /><Button variant="secondary" onClick={() => { void autosave.flush() }}>Retry save</Button></div>}
       initialDoc={initialDoc}
-      onDocChange={(doc) => { pending.current.doc = doc; scheduleSave() }}
+      onDocChange={(doc) => autosave.stage({ doc })}
       paperStyle={asPaperStyle(note.paper_style)}
     />
   )

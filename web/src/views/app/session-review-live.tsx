@@ -1,3 +1,5 @@
+import { AI_AVAILABLE } from '@/lib/beta'
+import { BetaNotice } from '@/components/beta/beta-notice'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from '@/lib/router-compat'
 import { AlertTriangle, Check, Plus, RefreshCw, Sparkles } from '@/components/icons'
@@ -254,7 +256,7 @@ export function LiveSessionReviewPage() {
   // backend flips transcription_status to 'complete', this effect re-runs and fires.
   const autostartedRef = useRef(false)
   useEffect(() => {
-    if (autostartedRef.current) return
+    if (!AI_AVAILABLE || autostartedRef.current) return
     if (status !== 'ready' || !session || review || generating) return
     if (session.review_status === 'processing' || session.review_status === 'failed') return
     if ((session.transcript?.trim().length ?? 0) < 20) return
@@ -358,7 +360,12 @@ export function LiveSessionReviewPage() {
     <PageContainer>
       <SessionHeader session={headerData} />
 
-      {transcriptionInProgress ? (
+      {!AI_AVAILABLE && !review ? <><BetaNotice /><div className="flex flex-col gap-6 py-6">
+        {audioUrl && <div><p className="mb-2 text-small font-medium">Your recording</p><audio controls src={audioUrl} className="w-full max-w-xl" /></div>}
+        {session.transcript && <details className="rounded-xl border border-border p-4"><summary className="cursor-pointer text-small font-medium">View transcript</summary><p className="mt-4 whitespace-pre-wrap text-small leading-relaxed text-muted-foreground">{session.transcript}</p></details>}
+        <h2 className="text-lg font-medium">Your meeting notes</h2>
+        <SessionNotesTab sessionId={sessionId!} workspaceId={workspaceId} userNotes={session.user_notes} />
+      </div></> : transcriptionInProgress ? (
         <TranscriptionStatusPanel
           stageLabel={transcription.stageLabel}
           progressPercent={transcription.progressPercent}

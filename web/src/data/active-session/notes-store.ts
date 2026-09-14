@@ -38,7 +38,7 @@ export async function saveSessionNote(sessionId: string, note: SessionNotePayloa
     updated_at_ms: note.updatedAtMs,
   }
   await updateDoc(doc(getDb(), 'sessions', sessionId), {
-    [`user_notes.${note.authorId}`]: value,
+    ...Object.fromEntries(Object.entries(value).map(([field, data]) => [`user_notes.${note.authorId}.${field}`, data])),
     updated_at: serverTimestamp(),
   })
 }

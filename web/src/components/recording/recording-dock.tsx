@@ -22,6 +22,7 @@ import { useNotesEditor } from '@/data/active-session/use-notes-editor'
 import { RichNotesEditor } from './rich-notes-editor'
 import { VoiceWaveform } from './voice-waveform'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 
 function fmt(total: number): string {
   const m = Math.floor(total / 60)
@@ -125,6 +126,12 @@ export function RecordingDock() {
     return () => window.removeEventListener('keydown', onKey)
   }, [session.isActive, pip])
 
+  if (session.status === 'failed' && session.hasPendingAudio) return (
+    <div className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-lg flex-col gap-3 rounded-xl border border-danger bg-surface p-4 shadow-lg">
+      <p role="alert" className="text-small">{session.errorMessage}</p>
+      <div className="flex flex-wrap gap-2"><Button onClick={() => { void session.end() }}>Retry save</Button><Button variant="secondary" onClick={session.downloadAudio}>Download audio</Button></div>
+    </div>
+  )
   if (!session.isActive) return null
 
   const recording = session.status === 'recording'
@@ -138,7 +145,7 @@ export function RecordingDock() {
   async function handleEnd() {
     if (ending) return
     setEnding(true)
-    await session.end()
+    try { await session.end() } finally { setEnding(false) }
     // provider resets + navigates; component unmounts as isActive flips false
   }
 

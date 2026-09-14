@@ -17,29 +17,41 @@ import { useWorkspace } from '@/data/live/workspace-context'
 import { subscribeSession } from '@/data/live/live-store'
 import { saveSessionNote } from '@/data/active-session/notes-store'
 import { updateMeetingNoteMeta } from '@/data/notes/notes-store'
-import { toNotesDoc, type NotesDoc } from '@/data/active-session/notes-doc'
+import { toNotesDoc, structuredNotesToPlainText } from '@/data/active-session/notes-doc'
 import type { LiveSessionDoc, SessionUserNoteDoc } from '@/data/live/types'
 import { asPaperStyle, displayTitle, type PaperStyle } from '@/data/notes/note-model'
 import { PageStyleItems } from '@/components/notes/page-style-menu'
-import { NOTES_BASE } from './routes'
+import { NOTES_ALL } from './routes'
 import { NoteEditorFrame, type Crumb } from './note-editor-frame'
+import { useNoteAutosave, type NoteDraft } from '@/data/notes/use-note-autosave'
+import { Alert, useToast } from '@/components/feedback'
 
-const SAVE_DEBOUNCE_MS = 1200
 
 export function MeetingNotePane() {
   const { sessionId } = useParams<{ sessionId: string }>()
+  const { user } = useAuth()
+  return <MeetingNoteEditor key={`${user?.id}:${sessionId}`} sessionId={sessionId} />
+}
+
+function MeetingNoteEditor({ sessionId }: { sessionId?: string }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { workspaceId } = useWorkspace()
   const authorId = user?.id ?? 'unknown'
 
   const [session, setSession] = useState<LiveSessionDoc | null>(null)
-  const [status, setStatus] = useState<'loading' | 'saving' | 'saved' | 'notfound'>('loading')
+  const [status, setStatus] = useState<'loading' | 'saved' | 'notfound' | 'error'>('loading')
   const [favorite, setFavorite] = useState(false)
   const [paperStyle, setPaperStyle] = useState<PaperStyle>('blank')
 
   const marksRef = useRef<SessionUserNoteDoc['marks']>([])
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const { toast } = useToast()
+  const save = useCallback(async (draft: NoteDraft) => {
+    if (!sessionId || !draft.doc) return
+    await saveSessionNote(sessionId, { content: structuredNotesToPlainText(draft.doc), doc: draft.doc, marks: marksRef.current, authorId, workspaceId, updatedAtMs: Date.now() })
+  }, [sessionId, authorId, workspaceId])
+  const autosave = useNoteAutosave(`recall:meeting-note-draft:${authorId}:${sessionId}`, save)
   const seeded = useRef(false)
 
   useEffect(() => {
@@ -60,37 +72,15 @@ export function MeetingNotePane() {
         }
         setStatus((prev) => (prev === 'loading' ? 'saved' : prev))
       },
-      () => setStatus('notfound'),
+      () => setStatus('error'),
     )
-  }, [sessionId, authorId])
+  }, [sessionId, authorId, attempt])
 
   const slot = session?.user_notes?.[authorId]
-  const initialDoc = useMemo(() => toNotesDoc(slot ?? null), [sessionId]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Seed only after the first session snapshot, then preserve the editor's own state.
+  const initialDoc = useMemo(() => autosave.initialDraft?.doc ?? toNotesDoc(slot ?? null), [session?.id, authorId, autosave.initialDraft]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const persist = useCallback(
-    async (doc: NotesDoc, plainText: string) => {
-      if (!sessionId) return
-      setStatus('saving')
-      try {
-        await saveSessionNote(sessionId, { content: plainText, doc, marks: marksRef.current, authorId, workspaceId, updatedAtMs: Date.now() })
-        setStatus('saved')
-      } catch {
-        setStatus('saving')
-      }
-    },
-    [sessionId, authorId, workspaceId],
-  )
-
-  const scheduleSave = useCallback(
-    (doc: NotesDoc, plainText: string) => {
-      setStatus('saving')
-      if (timer.current) clearTimeout(timer.current)
-      timer.current = setTimeout(() => void persist(doc, plainText), SAVE_DEBOUNCE_MS)
-    },
-    [persist],
-  )
-
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+  if (status === 'error') return <EmptyState title="Couldn't load this meeting note" description="Check your connection and try again." action={<Button onClick={() => setAttempt((value) => value + 1)}>Try again</Button>} />
 
   if (status === 'loading') {
     return <div className="flex flex-1 items-center justify-center text-small text-subtle-foreground">Loading…</div>
@@ -98,13 +88,13 @@ export function MeetingNotePane() {
   if (status === 'notfound' || !session) {
     return (
       <div className="flex flex-1 items-center justify-center">
-        <EmptyState title="Session not found" description="This meeting may have been removed." action={<Button variant="secondary" onClick={() => navigate(NOTES_BASE)}>Back to Notes</Button>} />
+        <EmptyState title="Session not found" description="This meeting may have been removed." action={<Button variant="secondary" onClick={() => navigate(NOTES_ALL)}>Back to Notes</Button>} />
       </div>
     )
   }
 
   const sessionUrl = `/app/sessions/${session.id}?tab=notes`
-  const crumbs: Crumb[] = [{ label: 'Notes', to: NOTES_BASE }, { label: 'Meeting Notes' }]
+  const crumbs: Crumb[] = [{ label: 'Notes', to: NOTES_ALL }, { label: 'Meeting Notes' }]
 
   const banner = (
     <div className="mb-4 flex items-center gap-2 rounded-lg border border-border-subtle bg-surface-raised px-3 py-2 text-caption text-muted-foreground">
@@ -119,7 +109,7 @@ export function MeetingNotePane() {
   function toggleFavorite() {
     const next = !favorite
     setFavorite(next)
-    void updateMeetingNoteMeta(session!.id, authorId, { favorite: next })
+    void updateMeetingNoteMeta(session!.id, authorId, { favorite: next }).catch(() => { setFavorite(!next); toast({ title: "Couldn’t save favorite", variant: 'danger' }) })
   }
 
   const actions = (
@@ -135,7 +125,7 @@ export function MeetingNotePane() {
         <DropdownMenuSeparator />
         <PageStyleItems
           value={paperStyle}
-          onChange={(paper) => { setPaperStyle(paper); void updateMeetingNoteMeta(session!.id, authorId, { paperStyle: paper }) }}
+          onChange={(paper) => { setPaperStyle(paper); void updateMeetingNoteMeta(session!.id, authorId, { paperStyle: paper }).catch(() => toast({ title: "Couldn’t save page style", variant: 'danger' })) }}
         />
       </DropdownMenuContent>
     </DropdownMenu>
@@ -148,10 +138,10 @@ export function MeetingNotePane() {
       icon={null}
       title={displayTitle(session.title)}
       actions={actions}
-      banner={banner}
-      saveLabel={status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : ''}
+      banner={<>{banner}{(autosave.status === 'error' || autosave.localError) && <div className="mb-4"><Alert variant="danger" title={autosave.localError ? 'Changes are not backed up on this device. Keep this page open until saved.' : 'Unsaved changes recovered. Retry saving when connected.'} /><Button variant="secondary" onClick={() => { void autosave.flush() }}>Retry save</Button></div>}</>}
+      saveLabel={autosave.status === 'saving' ? 'Saving…' : autosave.status === 'error' ? 'Not saved' : 'Saved'}
       initialDoc={initialDoc}
-      onDocChange={(doc, plainText) => scheduleSave(doc, plainText)}
+      onDocChange={(doc) => autosave.stage({ doc })}
       paperStyle={paperStyle}
     />
   )
