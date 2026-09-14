@@ -6,7 +6,7 @@ import { SectionShell } from '../section-shell'
 
 const FAQS = [
   { q: 'What can I try in the beta?', a: 'Explore notes, tasks, projects, and meetings. Use a guest workspace with sample content, or create an account to start a cloud workspace.' },
-  { q: 'Do the AI features work yet?', a: 'Not yet. AI chat, transcription, and automatic summaries are unavailable. We are actively developing Recall and seeking investment to fund AI processing.' },
+  { q: 'Do the AI features work yet?', a: 'Yes — Recall AI is in Beta. Ask it about your meetings, decisions, and tasks from the sidebar, and it can transcribe and summarize recorded sessions. Responses may occasionally be incomplete, so double-check anything important.' },
   { q: 'Do I need an account or a credit card?', a: 'Neither is needed to explore. Choose Continue as Guest to try a sample workspace. Guest changes stay in your browser and do not transfer when you create an account.' },
   { q: 'Can I use Recall on my phone?', a: 'This beta is desktop-only. Open it on a computer with a window at least 1024 pixels wide. Mobile access will be considered in a future release.' },
   { q: 'Does Recall join my calls automatically?', a: 'No. Automatic meeting bots and integrations are not available in this beta. You control the recordings and notes you create.' },

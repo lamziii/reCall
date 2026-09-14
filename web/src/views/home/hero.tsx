@@ -29,7 +29,7 @@ export function Hero() {
 
           <Reveal delay={0.16}>
             <BodyLarge className="max-w-[480px] text-muted-foreground">
-              A calmer place for your meetings, notes, tasks, and projects. Explore the workspace today. AI features are coming in a future release.
+              A calmer place for your meetings, notes, tasks, and projects — with Recall AI to help you find what matters. Explore the workspace today.
             </BodyLarge>
           </Reveal>
 
@@ -44,7 +44,7 @@ export function Hero() {
         </div>
 
         <Reveal delay={0.3} className="mt-14">
-          <p className="mb-3 text-caption text-muted-foreground">Preview · AI coming soon</p>
+          <p className="mb-3 text-caption text-muted-foreground">Preview · Recall AI (Beta)</p>
           <div className="relative isolate">
             <div aria-hidden className="hero-dashboard-ambient pointer-events-none absolute inset-x-0 -top-24 -z-10 h-[460px] blur-2xl" />
             <div aria-hidden className="hero-dashboard-halo pointer-events-none absolute -inset-3 rounded-2xl blur-[6px]" />

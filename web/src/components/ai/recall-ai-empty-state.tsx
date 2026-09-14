@@ -1,4 +1,6 @@
 import { RecallAiIcon } from './recall-ai-icon'
+import { BetaBadge } from '@/components/beta/beta-notice'
+import { AI_BETA_NOTICE } from '@/lib/beta'
 import type { EntityType } from '@/lib/ai/types'
 
 const SUGGESTIONS: Record<'session' | 'project' | 'default', string[]> = {
@@ -21,6 +23,10 @@ export function RecallAiEmptyState({ entityType, onPick }: { entityType: EntityT
         <p className="max-w-[36ch] text-small text-muted-foreground">
           Ask about your meetings, decisions, tasks and projects.
         </p>
+        <div className="flex items-center gap-1.5 text-caption text-subtle-foreground">
+          <BetaBadge />
+          <span>{AI_BETA_NOTICE}</span>
+        </div>
       </div>
 
       <div className="flex max-w-md flex-wrap items-center justify-center gap-2">

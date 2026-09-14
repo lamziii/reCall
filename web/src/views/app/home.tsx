@@ -5,6 +5,7 @@ import { useEffectiveReduceMotion } from '@/settings/use-resolved-preferences'
 import { PageContainer } from '@/components/layout/page'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/feedback/empty-state'
+import { EmptyWorkspace } from '@/components/home/empty-workspace'
 import {
   HomeHeader,
   QuickStart,
@@ -53,14 +54,7 @@ export function AppHomePage() {
   if (state.status === 'empty') {
     return (
       <PageContainer>
-        <div className="flex flex-1 items-center justify-center">
-          <EmptyState
-            icon={<Home />}
-            title="A fresh workspace. A clear next step."
-            description="Start with a note, then add tasks and projects as your work takes shape. AI features are coming in a future release."
-            action={<Button onClick={() => navigate('/app/notes/new')}>Create your first note</Button>}
-          />
-        </div>
+        <EmptyWorkspace />
       </PageContainer>
     )
   }

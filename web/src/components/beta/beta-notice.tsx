@@ -16,10 +16,10 @@ export function GuestButton({ disabled = false }: { disabled?: boolean }) {
 export function BetaWorkspaceBanner() {
   const guest = isGuestSession()
   const { pathname } = useLocation()
-  const detail = pathname.includes('/usage') || pathname.includes('/settings') ? 'Billing and advanced account security are still in beta.' : /\/(people|teams|reviews)(\/|$)/.test(pathname) ? 'Collaboration and invitations are still in beta.' : 'AI unavailable'
+  const detail = pathname.includes('/usage') || pathname.includes('/settings') ? 'Billing and advanced account security are still in beta.' : /\/(people|teams|reviews)(\/|$)/.test(pathname) ? 'Collaboration and invitations are still in beta.' : null
 
-  return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-5 py-2 text-caption text-muted-foreground"><BetaBadge /><span>{guest ? 'Guest · Local sample workspace' : 'Desktop preview'} · {detail}</span>{guest && <button className="focus-ring ml-auto rounded px-2 py-1 text-foreground underline underline-offset-4" onClick={exitGuest}>Exit guest / Sign in</button>}</div>
+  return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-5 py-2 text-caption text-muted-foreground"><BetaBadge /><span>{guest ? 'Guest · Local sample workspace' : 'Desktop preview'}{detail ? ` · ${detail}` : ''}</span>{guest && <button className="focus-ring ml-auto rounded px-2 py-1 text-foreground underline underline-offset-4" onClick={exitGuest}>Exit guest / Sign in</button>}</div>
 }
 export function AiUnavailable() {
-  return <div className="m-auto max-w-lg p-8 text-center"><div className="mb-5"><BetaBadge /></div><h2 className="mb-3 text-2xl font-semibold tracking-tight">AI is still ahead of us.</h2><p className="leading-relaxed text-muted-foreground">{AI_BETA_MESSAGE}</p><p className="mt-4 text-small text-muted-foreground">You can explore the workspace, write notes, and organize tasks and projects. AI transcription, summaries, and chat will arrive in a future release.</p></div>
+  return <div className="m-auto max-w-lg p-8 text-center"><div className="mb-5"><BetaBadge /></div><h2 className="mb-3 text-2xl font-semibold tracking-tight">AI is temporarily unavailable.</h2><p className="leading-relaxed text-muted-foreground">{AI_BETA_MESSAGE}</p><p className="mt-4 text-small text-muted-foreground">You can still explore the workspace, write notes, and organize tasks and projects.</p></div>
 }
