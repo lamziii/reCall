@@ -8,7 +8,7 @@ import { Providers } from './providers'
 // Ported from the Vite app's index.html <head>.
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://recall.example.com'),
-  title: 'Recall — Conversations become knowledge',
+  title: 'Recall Beta - Conversations become knowledge',
   description:
     'Recall transforms meetings into structured decisions, tasks, insights, and searchable organizational knowledge.',
   icons: {
@@ -20,14 +20,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: 'Recall',
-    title: 'Recall — Conversations become knowledge',
+    title: 'Recall Beta - Conversations become knowledge',
     description:
       'Recall transforms meetings into structured decisions, tasks, insights, and searchable organizational knowledge.',
     images: ['/og-image.png'],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Recall — Conversations become knowledge',
+    title: 'Recall Beta - Conversations become knowledge',
     description:
       'Recall transforms meetings into structured decisions, tasks, insights, and searchable organizational knowledge.',
     images: ['/og-image.png'],
@@ -42,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // suppressHydrationWarning: the no-flash script mutates <html data-*> before hydration, so the
     // server markup intentionally differs from the post-script client DOM.
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* Blocking, classic script — runs before first paint to prevent a theme/appearance flash. */}
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />

@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import type { ReactElement, ReactNode } from 'react'
-import { Popover, PopoverContent, PopoverTrigger } from './popover'
+import { Popover, PopoverContent, PopoverTrigger, usePopoverContext } from './popover'
 import type { Placement } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 
@@ -51,7 +51,7 @@ export function DropdownMenuContent({ children, placement = 'bottom-start', clas
   }
 
   return (
-    <PopoverContent placement={placement} width={width} className="p-1">
+    <PopoverContent placement={placement} width={width} className="p-1" autoFocus>
       <div ref={listRef} role="menu" onKeyDown={onKeyDown} className={cn('flex flex-col gap-0.5', className)}>
         {children}
       </div>
@@ -69,6 +69,7 @@ export interface DropdownMenuItemProps {
 }
 
 export function DropdownMenuItem({ children, onSelect, disabled, danger, icon, shortcut }: DropdownMenuItemProps) {
+  const { setOpen } = usePopoverContext('DropdownMenuItem')
   return (
     <button
       type="button"
@@ -76,7 +77,7 @@ export function DropdownMenuItem({ children, onSelect, disabled, danger, icon, s
       tabIndex={-1}
       disabled={disabled}
       data-disabled={disabled ? '' : undefined}
-      onClick={onSelect}
+      onClick={() => { setOpen(false); onSelect?.() }}
       className={cn(
         'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-small text-foreground outline-none',
         'transition-fast hover:bg-surface-hover focus-visible:bg-surface-hover',

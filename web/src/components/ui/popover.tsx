@@ -4,6 +4,7 @@ import {
   isValidElement,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -19,11 +20,12 @@ interface PopoverContextValue {
   open: boolean
   setOpen: (open: boolean) => void
   triggerRef: React.RefObject<HTMLElement | null>
+  triggerId: string
 }
 
 const PopoverContext = createContext<PopoverContextValue | null>(null)
 
-function usePopoverContext(component: string) {
+export function usePopoverContext(component: string) {
   const ctx = useContext(PopoverContext)
   if (!ctx) throw new Error(`<${component} /> must be used inside <Popover>`)
   return ctx
@@ -40,20 +42,22 @@ export interface PopoverProps {
 export function Popover({ children, open, defaultOpen = false, onOpenChange }: PopoverProps) {
   const [isOpen, setOpen] = useControllableState({ value: open, defaultValue: defaultOpen, onChange: onOpenChange })
   const triggerRef = useRef<HTMLElement | null>(null)
+  const triggerId = useId()
 
   return (
-    <PopoverContext.Provider value={{ open: isOpen, setOpen, triggerRef }}>{children}</PopoverContext.Provider>
+    <PopoverContext.Provider value={{ open: isOpen, setOpen, triggerRef, triggerId }}>{children}</PopoverContext.Provider>
   )
 }
 
 export function PopoverTrigger({ children }: { children: ReactElement<Record<string, unknown>> }) {
-  const { open, setOpen, triggerRef } = usePopoverContext('PopoverTrigger')
+  const { open, setOpen, triggerRef, triggerId } = usePopoverContext('PopoverTrigger')
   if (!isValidElement(children)) return children
 
   const child = children as ReactElement<Record<string, unknown> & { ref?: React.Ref<HTMLElement> }>
 
   return cloneElement(child, {
     ref: mergeRefs(triggerRef, child.props.ref),
+    id: triggerId,
     'aria-expanded': open,
     'aria-haspopup': true,
     onClick: (event: React.MouseEvent) => {
@@ -69,6 +73,7 @@ export interface PopoverContentProps {
   className?: string
   trapFocus?: boolean
   width?: number
+  autoFocus?: boolean
 }
 
 export function PopoverContent({
@@ -77,8 +82,9 @@ export function PopoverContent({
   className,
   trapFocus = false,
   width,
+  autoFocus = false,
 }: PopoverContentProps) {
-  const { open, setOpen, triggerRef } = usePopoverContext('PopoverContent')
+  const { open, setOpen, triggerRef, triggerId } = usePopoverContext('PopoverContent')
   const contentRef = useRef<HTMLDivElement>(null)
   const [coords, setCoords] = useState<{ top: number; left: number } | null>(null)
 
@@ -97,10 +103,14 @@ export function PopoverContent({
 
   // Independent of trapFocus (which also cycles Tab inside the content): closing should
   // always hand focus back to whatever opened it, or keyboard users lose their place.
+  const wasOpen = useRef(false)
   useEffect(() => {
-    if (open) return
-    triggerRef.current?.focus()
-  }, [open, triggerRef])
+    // Position first: browsers cannot focus an item while the surface is visibility:hidden.
+    if (open && !coords) return
+    if (open && !wasOpen.current && autoFocus) contentRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled]), input, button:not([disabled])')?.focus()
+    if (!open && wasOpen.current) triggerRef.current?.focus()
+    wasOpen.current = open
+  }, [open, autoFocus, coords, triggerRef])
 
   return (
     <Portal>
@@ -109,11 +119,15 @@ export function PopoverContent({
           <motion.div
             ref={contentRef}
             role="dialog"
+            aria-labelledby={triggerId}
             style={{
               position: 'fixed',
               top: coords?.top ?? -9999,
               left: coords?.left ?? -9999,
               width,
+              maxWidth: 'calc(100vw - 16px)',
+              maxHeight: 'calc(100dvh - 16px)',
+              overflowY: 'auto',
               zIndex: 'var(--z-popover)',
               visibility: coords ? 'visible' : 'hidden',
             }}

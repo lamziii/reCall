@@ -1,3 +1,5 @@
+import { BetaBadge } from '@/components/beta/beta-notice'
+import { useTutorial } from '@/lib/onboarding/use-tutorial'
 import { useNavigate } from '@/lib/router-compat'
 import { Bell, BellSolid, CircleQuestionMark, CircleQuestionMarkSolid, Settings, SettingsSolid, User, UserSolid } from '@/components/icons'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
@@ -24,6 +26,7 @@ export interface RecallSidebarProps {
 /** The one permanent left-hand nav — same instance whether it's rendered inline (desktop/tablet) or inside a Sheet (mobile). */
 export function RecallSidebar({ collapsed, onToggleCollapsed, showCollapseToggle = true }: RecallSidebarProps) {
   const navigate = useNavigate()
+  const tutorial = useTutorial()
   const workspaceName = useWorkspaceName()
   const { user } = useAuth()
   // Sidebar icon-style preference: outline shows the pack's line icons, filled/duotone the solid ones.
@@ -67,7 +70,7 @@ export function RecallSidebar({ collapsed, onToggleCollapsed, showCollapseToggle
             const Icon = solid ? item.iconSolid : item.icon
             return (
               <SidebarItem key={item.to} to={item.to} end={item.end} icon={<Icon />}>
-                {item.label}
+                {item.label}{!collapsed && ['Recall AI', 'People', 'Teams', 'Reviews', 'Usage'].includes(item.label) && <span className="ml-2"><BetaBadge /></span>}
               </SidebarItem>
             )
           })}
@@ -78,7 +81,7 @@ export function RecallSidebar({ collapsed, onToggleCollapsed, showCollapseToggle
             const Icon = solid ? item.iconSolid : item.icon
             return (
               <SidebarItem key={item.to} to={item.to} icon={<Icon />}>
-                {item.label}
+                {item.label}{!collapsed && ['Recall AI', 'People', 'Teams', 'Reviews', 'Usage'].includes(item.label) && <span className="ml-2"><BetaBadge /></span>}
               </SidebarItem>
             )
           })}
@@ -98,8 +101,8 @@ export function RecallSidebar({ collapsed, onToggleCollapsed, showCollapseToggle
           </DropdownMenuTrigger>
           <DropdownMenuContent width={200} placement="right">
             <DropdownMenuLabel>Help</DropdownMenuLabel>
-            <DropdownMenuItem>Documentation</DropdownMenuItem>
-            <DropdownMenuItem>Contact support</DropdownMenuItem>
+            <DropdownMenuItem onSelect={tutorial.replay}>Replay guided tour</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate('/#beta')}>About this beta</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 

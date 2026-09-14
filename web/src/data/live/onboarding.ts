@@ -1,4 +1,4 @@
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { getDb } from '@/lib/firebase/firestore'
 import type { AuthUser } from '@/lib/auth/auth-service'
 import type { PlanTier } from '@/data/plans'
@@ -82,12 +82,8 @@ export interface OnboardingWorkspaceFields {
 }
 
 export async function loadUserProfile(uid: string): Promise<UserProfile | null> {
-  try {
-    const snap = await getDoc(doc(getDb(), 'users', uid))
-    return snap.exists() ? ({ uid: snap.id, ...snap.data() } as UserProfile) : null
-  } catch {
-    return null
-  }
+  const snap = await getDoc(doc(getDb(), 'users', uid))
+  return snap.exists() ? ({ ...snap.data(), uid: snap.id } as UserProfile) : null
 }
 
 /** Reads the onboarding-owned workspace fields (for resuming the workspace step). */
@@ -102,10 +98,10 @@ export async function loadWorkspaceFields(workspaceId: string): Promise<Onboardi
       team_size: (d.team_size as string) ?? null,
       industry: (d.industry as string) ?? null,
       custom_industry: (d.custom_industry as string) ?? null,
-      plan: (d.plan as PlanTier) ?? undefined,
+      plan: ((d.requested_plan ?? d.plan) as PlanTier) ?? undefined,
     }
-  } catch {
-    return null
+  } catch (error) {
+    throw error
   }
 }
 
@@ -118,15 +114,11 @@ export async function beginOnboarding(user: AuthUser, authProvider: AuthProvider
   const workspaceId = await ensureWorkspace(user)
   const profile = await loadUserProfile(user.id)
   if (profile?.onboarding_status !== 'completed') {
-    try {
-      await updateDoc(doc(getDb(), 'users', user.id), {
+    await updateDoc(doc(getDb(), 'users', user.id), {
         auth_provider: authProvider,
         onboarding_status: 'in_progress',
         updated_at: serverTimestamp(),
-      })
-    } catch {
-      // profile may not exist if the rule isn't deployed — non-fatal, onboarding continues in-memory
-    }
+    })
   }
   return workspaceId
 }
@@ -145,17 +137,19 @@ export async function saveOnboardingProgress(params: {
   workspace?: OnboardingWorkspaceFields
 }): Promise<void> {
   const db = getDb()
+  const batch = writeBatch(db)
   const { uid, workspaceId, step, profile, workspace } = params
 
-  await setDoc(
+  batch.set(
     doc(db, 'users', uid),
     { ...cleanUndefined(profile ?? {}), onboarding_step: step, onboarding_status: 'in_progress', updated_at: serverTimestamp() },
     { merge: true },
   )
 
   if (workspace && Object.keys(cleanUndefined(workspace)).length > 0) {
-    await updateDoc(doc(db, 'workspaces', workspaceId), { ...cleanUndefined(workspace), updated_at: serverTimestamp() })
+    batch.update(doc(db, 'workspaces', workspaceId), { ...workspaceFields(workspace), updated_at: serverTimestamp() })
   }
+  await batch.commit()
 }
 
 /** Marks onboarding complete on both the profile and the workspace. Idempotent. */
@@ -167,9 +161,10 @@ export async function completeOnboarding(params: {
   workspace?: OnboardingWorkspaceFields
 }): Promise<void> {
   const db = getDb()
+  const batch = writeBatch(db)
   const { uid, workspaceId, finalStep, profile, workspace } = params
 
-  await setDoc(
+  batch.set(
     doc(db, 'users', uid),
     {
       ...cleanUndefined(profile ?? {}),
@@ -185,11 +180,12 @@ export async function completeOnboarding(params: {
     { merge: true },
   )
 
-  await updateDoc(doc(db, 'workspaces', workspaceId), {
-    ...cleanUndefined(workspace ?? {}),
+  batch.update(doc(db, 'workspaces', workspaceId), {
+    ...workspaceFields(workspace ?? {}),
     onboarding_completed: true,
     updated_at: serverTimestamp(),
   })
+  await batch.commit()
 }
 
 // ---- Product tour (the first-run tutorial, distinct from sign-up onboarding above) -------------
@@ -241,4 +237,10 @@ function cleanUndefined<T extends object>(obj: T): Partial<T> {
     if (v !== undefined) out[k as keyof T] = v as T[keyof T]
   }
   return out
+}
+
+/** Onboarding records a preference; only a trusted billing integration grants entitlements. */
+function workspaceFields(workspace: OnboardingWorkspaceFields): Record<string, unknown> {
+  const { plan, ...fields } = workspace
+  return cleanUndefined({ ...fields, requested_plan: plan })
 }

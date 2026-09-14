@@ -9,6 +9,7 @@
  * boundary for the whole app surface — every /app page is interactive (realtime, command palette,
  * recording), so a client shell here is correct, not a workaround.
  */
+import { DesktopOnly } from '@/components/beta/desktop-only'
 import { RequireAuth, RequireOnboarded } from '@/lib/auth/require-auth'
 import { WorkspaceProvider } from '@/data/live/workspace-context'
 import { ActiveSessionProvider } from '@/data/active-session/active-session-context'
@@ -19,7 +20,7 @@ import { OutletProvider } from '@/lib/router-compat'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <RequireAuth>
+    <DesktopOnly><RequireAuth>
       <RequireOnboarded>
         <WorkspaceProvider>
           {/* ActiveSessionProvider lives here — above the routed pages — so a recording survives
@@ -36,6 +37,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </ActiveSessionProvider>
         </WorkspaceProvider>
       </RequireOnboarded>
-    </RequireAuth>
+    </RequireAuth></DesktopOnly>
   )
 }

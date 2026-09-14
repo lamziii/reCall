@@ -1,3 +1,4 @@
+import { BetaWorkspaceBanner } from '@/components/beta/beta-notice'
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigate } from "@/lib/router-compat";
 import { AnimatePresence, motion } from "framer-motion";
@@ -207,6 +208,7 @@ export function RecallShell() {
             />
           }
         >
+          <BetaWorkspaceBanner />
           <Content>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div

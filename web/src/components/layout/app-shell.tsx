@@ -11,10 +11,10 @@ export interface AppShellProps {
 /** Root workspace grid: sidebar spans full height, header sits above scrollable content. */
 export function AppShell({ sidebar, header, children, className }: AppShellProps) {
   return (
-    <div className={cn('grid h-dvh grid-cols-[auto_1fr] grid-rows-[auto_1fr]', className)}>
-      <div className="row-span-2">{sidebar}</div>
+    <div className={cn('grid h-dvh bg-bg grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]', className)}>
+      <div data-tour="sidebar" className="row-span-2">{sidebar}</div>
       {header}
-      <div className="flex min-h-0 flex-col overflow-hidden">{children}</div>
+      <div data-tour="content" className="flex min-h-0 min-w-0 flex-col overflow-hidden">{children}</div>
     </div>
   )
 }

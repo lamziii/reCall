@@ -1,3 +1,4 @@
+import { isDemoMode } from '@/data/live/data-mode'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '@/lib/auth/auth-context'
 import { useUserProfile } from '@/data/live/use-user-profile'
@@ -59,15 +60,17 @@ export function TutorialProvider({ children, onSkipped }: TutorialProviderProps)
 
   // Auto-open gate: new user, profile resolved, not already shown this session.
   useEffect(() => {
-    if (autoShownRef.current || loading || !profile) return
-    if (profile.tutorial_completed === false) {
+    if (autoShownRef.current || loading || (!profile && !isDemoMode)) return
+    let finishedLocally = false
+    try { finishedLocally = localStorage.getItem(`recall:tour:${uid}:${ONBOARDING_VERSION}`) === 'done' } catch { /* optional */ }
+    if (!finishedLocally && (isDemoMode || profile?.tutorial_completed === false)) {
       autoShownRef.current = true
       modeRef.current = 'auto'
-      setCurrentStep(profile.tutorial_last_step && profile.tutorial_last_step < totalSteps ? profile.tutorial_last_step : 0)
+      setCurrentStep(profile?.tutorial_last_step && profile.tutorial_last_step > 0 && profile.tutorial_last_step < totalSteps ? profile.tutorial_last_step : 0)
       setOpen(true)
       track('started', { trigger: 'auto', step_index: 0 })
     }
-  }, [loading, profile, totalSteps])
+  }, [loading, profile, totalSteps, uid])
 
   // Announce each viewed step (analytics).
   useEffect(() => {
@@ -78,7 +81,8 @@ export function TutorialProvider({ children, onSkipped }: TutorialProviderProps)
   const finish = useCallback(
     (skipped: boolean) => {
       if (modeRef.current === 'auto' && uid) {
-        void completeTutorial(uid, { skipped, version: ONBOARDING_VERSION, finalStep: currentStep })
+        try { localStorage.setItem(`recall:tour:${uid}:${ONBOARDING_VERSION}`, 'done') } catch { /* optional */ }
+        if (!isDemoMode) void completeTutorial(uid, { skipped, version: ONBOARDING_VERSION, finalStep: currentStep })
       }
       track(skipped ? 'skipped' : 'completed', { step_index: currentStep })
       setOpen(false)
@@ -88,14 +92,9 @@ export function TutorialProvider({ children, onSkipped }: TutorialProviderProps)
   )
 
   const next = useCallback(() => {
-    setCurrentStep((s) => {
-      if (s >= totalSteps - 1) {
-        finish(false)
-        return s
-      }
-      return s + 1
-    })
-  }, [finish, totalSteps])
+    if (currentStep >= totalSteps - 1) finish(false)
+    else setCurrentStep(s => s + 1)
+  }, [currentStep, finish, totalSteps])
 
   const previous = useCallback(() => setCurrentStep((s) => Math.max(0, s - 1)), [])
   const skip = useCallback(() => finish(true), [finish])
@@ -118,7 +117,7 @@ export function TutorialProvider({ children, onSkipped }: TutorialProviderProps)
   // Escape / backdrop: leave the tour incomplete. In auto mode persist the resume pointer so it
   // reopens at the same step next session; in replay mode (already completed) just close.
   const close = useCallback(() => {
-    if (modeRef.current === 'auto' && uid) void saveTutorialStep(uid, currentStep)
+    if (!isDemoMode && modeRef.current === 'auto' && uid) void saveTutorialStep(uid, currentStep)
     track('dismissed', { step_index: currentStep })
     setOpen(false)
   }, [uid, currentStep])

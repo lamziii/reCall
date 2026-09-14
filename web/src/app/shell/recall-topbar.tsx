@@ -34,19 +34,19 @@ export function RecallTopbar({ onOpenSearch, onOpenMobileNav, showMobileMenuButt
 
   return (
     <Header
-      className="border-b border-transparent bg-bg/80 px-5 backdrop-blur-sm"
+      className="gap-1 border-b border-transparent bg-bg/80 px-3 backdrop-blur-sm sm:gap-3 sm:px-5"
       left={
         <>
-          {showMobileMenuButton && <IconButton icon={<Menu />} label="Open navigation" variant="ghost" onClick={onOpenMobileNav} />}
-          <span className="text-body font-semibold text-foreground">{title}</span>
+          {showMobileMenuButton && <IconButton icon={<Menu />} label="Open navigation" variant="ghost" className="size-11" onClick={onOpenMobileNav} />}
+          <span className="hidden truncate text-body font-semibold text-foreground sm:block">{title}</span>
         </>
       }
-      center={<SearchTrigger onClick={onOpenSearch} />}
+      center={<div data-tour="search"><SearchTrigger onClick={onOpenSearch} /></div>}
       right={
         <>
           <DropdownMenu>
             <DropdownMenuTrigger>
-              <IconButton icon={<Plus />} label="Quick add" variant="secondary" />
+              <IconButton data-tour="create" icon={<Plus />} label="Quick add" variant="secondary" className="size-11 sm:size-9" />
             </DropdownMenuTrigger>
             <DropdownMenuContent width={192} placement="bottom-end">
               <DropdownMenuLabel>Create new</DropdownMenuLabel>
@@ -58,10 +58,9 @@ export function RecallTopbar({ onOpenSearch, onOpenMobileNav, showMobileMenuButt
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <NotificationsMenu trigger={<IconButton icon={<Bell />} label="Notifications" variant="ghost" />} />
-          <ThemeToggle />
+          <div className="hidden lg:contents"><NotificationsMenu trigger={<IconButton icon={<Bell />} label="Notifications" variant="ghost" />} /><ThemeToggle /></div>
           <RecallAiTrigger open={aiOpen} onClick={onToggleAi} />
-          <ProfileMenu trigger={<IconButton icon={<User />} label="Profile" variant="ghost" />} />
+          <ProfileMenu trigger={<IconButton icon={<User />} label="Profile" variant="ghost" className="size-11 sm:size-9" />} />
         </>
       }
     />

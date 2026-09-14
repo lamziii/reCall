@@ -9,7 +9,7 @@
  */
 
 /** Bump when the tour changes materially. Stored on the profile as `tutorial_version`. */
-export const ONBOARDING_VERSION = 1
+export const ONBOARDING_VERSION = 2
 
 export type PlaceholderKind = 'welcome' | 'record' | 'extract' | 'connected' | 'ask'
 
@@ -35,35 +35,9 @@ export interface OnboardingStep {
 }
 
 export const ONBOARDING_STEPS: OnboardingStep[] = [
-  {
-    id: 'welcome',
-    title: 'Your meetings, remembered.',
-    description: 'Recall records your conversations and turns them into clear, searchable knowledge.',
-    helper: 'Decisions, tasks, questions and projects stay connected to the meeting they came from.',
-    media: { type: 'placeholder', placeholder: 'welcome', alt: 'A session turning into linked decisions, tasks and questions.' },
-  },
-  {
-    id: 'record',
-    title: 'Start with a conversation.',
-    description: 'Record a meeting or import one you already have. Recall captures the conversation so you can stay focused.',
-    media: { type: 'placeholder', placeholder: 'record', alt: 'The Recall recording panel with a timer, waveform and stop button.' },
-  },
-  {
-    id: 'extract',
-    title: 'Recall finds what matters.',
-    description: 'After each session, Recall pulls out decisions, tasks, questions and important context automatically.',
-    media: { type: 'placeholder', placeholder: 'extract', alt: 'A meeting on the left with extracted decisions, tasks and questions on the right.' },
-  },
-  {
-    id: 'connected',
-    title: 'Your work stays connected.',
-    description: 'Tasks, projects and decisions link back to the conversations that created them.',
-    media: { type: 'placeholder', placeholder: 'connected', alt: 'A task linked to a project and the meeting it came from.' },
-  },
-  {
-    id: 'ask',
-    title: 'Ask Recall anything.',
-    description: 'Search your meetings naturally — ask what was decided, what you committed to, or what needs attention.',
-    media: { type: 'placeholder', placeholder: 'ask', alt: 'The Recall AI panel answering a question with a linked source.' },
-  },
+  { id: 'sidebar', title: 'Your workspace starts here.', description: 'This is your sidebar. Move between meetings, notes, tasks, and projects. Settings and help are always at the bottom.', helper: 'A quick look around. Skip anytime and replay from Help.', media: { type: 'placeholder', placeholder: 'welcome', alt: '' } },
+  { id: 'search', title: 'Find your way back.', description: 'Search your workspace or jump to a page from here. Press ⌘K on Mac or Ctrl+K on Windows to open search anytime.', media: { type: 'placeholder', placeholder: 'connected', alt: '' } },
+  { id: 'content', title: 'Space to make progress.', description: 'Your work lives here. Write a note, organize tasks, or connect them to a project. Guest workspaces contain sample data, with changes kept in this browser.', media: { type: 'placeholder', placeholder: 'connected', alt: '' } },
+  { id: 'create', title: 'Start something new.', description: 'Use the plus button to create a note, task, project, or meeting. You can start small and organize as you go.', media: { type: 'placeholder', placeholder: 'record', alt: '' } },
+  { id: 'ai', title: 'A beta, with a clear boundary.', description: 'AI chat, transcription, and automatic summaries are not available yet. Recall is actively being developed, and we are seeking investment to fund AI processing.', helper: 'You’re ready to explore. Thanks for helping shape Recall.', media: { type: 'placeholder', placeholder: 'ask', alt: '' } },
 ]
