@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from '@/lib/router-compat'
-import { AlertTriangle, FolderKanban, Users } from '@/components/icons'
+import { AlertTriangle, FolderKanban, UserPlus, Users } from '@/components/icons'
 import { PageContainer } from '@/components/layout/page'
 import { Tab, TabList, TabPanel, Tabs } from '@/components/navigation/tabs'
 import { Skeleton } from '@/components/feedback/skeleton'
@@ -16,6 +16,47 @@ import { DecisionList } from '@/components/sessions/decision-list'
 import { Body, Caption, H2, Small } from '@/components/typography'
 import { useToast } from '@/components/feedback/toast'
 import { useTeamDetailData } from '@/data/teams/use-team-detail-data'
+import { TeamAddMemberDialog } from '@/components/teams/team-add-member-dialog'
+import { isLiveMode } from '@/data/live/data-mode'
+import type { TeamMemberSummary } from '@/data/teams/types'
+
+/** Members list for a Team — a polished, intentional empty state instead of a bare "0 members". */
+function TeamMembersList({
+  members,
+  onAddMember,
+  onOpenMember,
+}: {
+  members: TeamMemberSummary[]
+  onAddMember: () => void
+  onOpenMember: (id: string) => void
+}) {
+  if (members.length === 0) {
+    return (
+      <EmptyState
+        icon={<UserPlus />}
+        title="Add your first member"
+        description="Build your team by adding people from your workspace."
+        action={<Button onClick={onAddMember}>Add member</Button>}
+        className="py-12"
+      />
+    )
+  }
+  return (
+    <List>
+      {members.map((member) => (
+        <ListItem
+          key={member.id}
+          interactive
+          onClick={() => onOpenMember(member.id)}
+          leading={<Avatar name={member.name} size="sm" />}
+          trailing={<Caption className="text-subtle-foreground">{member.role}</Caption>}
+        >
+          {member.name}
+        </ListItem>
+      ))}
+    </List>
+  )
+}
 
 export function TeamDetailPage() {
   const { teamId } = useParams<{ teamId: string }>()
@@ -23,9 +64,15 @@ export function TeamDetailPage() {
   const { toast } = useToast()
   const { state, refetch } = useTeamDetailData(teamId)
   const [tab, setTab] = useState('overview')
+  const [addMemberOpen, setAddMemberOpen] = useState(false)
 
   function decisionActionToast() {
     toast({ title: 'Open the linked session to approve or reject this decision.' })
+  }
+
+  function handleAddMemberClick() {
+    if (isLiveMode && teamId) setAddMemberOpen(true)
+    else toast({ title: 'Add member', description: "This is a placeholder for the hackathon demo — it's not wired up to a backend yet." })
   }
 
   if (state.status === 'loading') {
@@ -97,20 +144,15 @@ export function TeamDetailPage() {
 
         <TabPanel value="overview" className="flex flex-col gap-8 py-6">
           <section className="flex flex-col gap-3">
-            <Small className="font-medium text-foreground">Members</Small>
-            <List>
-              {data.members.map((member) => (
-                <ListItem
-                  key={member.id}
-                  interactive
-                  onClick={() => navigate(`/app/people/${member.id}`)}
-                  leading={<Avatar name={member.name} size="sm" />}
-                  trailing={<Caption className="text-subtle-foreground">{member.role}</Caption>}
-                >
-                  {member.name}
-                </ListItem>
-              ))}
-            </List>
+            {data.members.length > 0 && (
+              <div className="flex items-center justify-between">
+                <Small className="font-medium text-foreground">Members</Small>
+                <Button size="sm" variant="secondary" onClick={handleAddMemberClick}>
+                  Add member
+                </Button>
+              </div>
+            )}
+            <TeamMembersList members={data.members} onAddMember={handleAddMemberClick} onOpenMember={(id) => navigate(`/app/people/${id}`)} />
           </section>
 
           <section className="flex flex-col gap-3">
@@ -135,20 +177,15 @@ export function TeamDetailPage() {
           </section>
         </TabPanel>
 
-        <TabPanel value="members" className="py-6">
-          <List>
-            {data.members.map((member) => (
-              <ListItem
-                key={member.id}
-                interactive
-                onClick={() => navigate(`/app/people/${member.id}`)}
-                leading={<Avatar name={member.name} size="sm" />}
-                trailing={<Caption className="text-subtle-foreground">{member.role}</Caption>}
-              >
-                {member.name}
-              </ListItem>
-            ))}
-          </List>
+        <TabPanel value="members" className="flex flex-col gap-3 py-6">
+          {data.members.length > 0 && (
+            <div className="flex justify-end">
+              <Button size="sm" variant="secondary" onClick={handleAddMemberClick}>
+                Add member
+              </Button>
+            </div>
+          )}
+          <TeamMembersList members={data.members} onAddMember={handleAddMemberClick} onOpenMember={(id) => navigate(`/app/people/${id}`)} />
         </TabPanel>
 
         <TabPanel value="projects" className="py-6">
@@ -187,6 +224,15 @@ export function TeamDetailPage() {
           <DecisionList decisions={data.recentDecisions} onApprove={decisionActionToast} onReject={decisionActionToast} />
         </TabPanel>
       </Tabs>
+
+      {isLiveMode && teamId && (
+        <TeamAddMemberDialog
+          teamId={teamId}
+          existingMemberIds={data.members.map((m) => m.id)}
+          open={addMemberOpen}
+          onOpenChange={setAddMemberOpen}
+        />
+      )}
     </PageContainer>
   )
 }

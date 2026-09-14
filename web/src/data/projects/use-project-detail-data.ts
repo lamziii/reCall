@@ -5,10 +5,12 @@ import type { TaskStatusValue } from '@/components/recall/task-status'
 import { isLiveMode } from '@/data/live/data-mode'
 import { useWorkspace } from '@/data/live/workspace-context'
 import { useAuth } from '@/lib/auth/auth-context'
-import { getProject } from '@/data/live/projects-store'
+import { getProject, subscribeProjectMembers } from '@/data/live/projects-store'
 import { subscribeSessions, subscribeTasks, updateTaskStatus } from '@/data/live/live-store'
+import { subscribePeople } from '@/data/live/people'
+import { subscribeTeams } from '@/data/live/teams'
 import { statusViewToDb } from '@/data/live/mappers'
-import type { LiveProjectDoc, LiveSessionDoc, LiveTaskDoc } from '@/data/live/types'
+import type { LivePersonDoc, LiveProjectDoc, LiveProjectMemberDoc, LiveSessionDoc, LiveTaskDoc, LiveTeamDoc } from '@/data/live/types'
 import { liveProjectToDetail } from './live-projects-map'
 
 export type ProjectDetailState =
@@ -52,17 +54,27 @@ export function useProjectDetailData(projectId: string | undefined) {
     let projectResolved = false
     let sessions: LiveSessionDoc[] = []
     let tasks: LiveTaskDoc[] = []
+    let members: LiveProjectMemberDoc[] = []
+    let people: LivePersonDoc[] = []
+    let teams: LiveTeamDoc[] = []
     const recompute = () => {
       if (!projectResolved) return
       if (!project) { setState({ status: 'not-found' }); return }
-      setState({ status: 'success', data: liveProjectToDetail(project, sessions, tasks, user?.id) })
+      const personIds = new Set(members.filter((m) => m.type === 'person').map((m) => m.ref_id))
+      const teamIds = new Set(members.filter((m) => m.type === 'team').map((m) => m.ref_id))
+      const memberPeople = people.filter((p) => personIds.has(p.id))
+      const memberTeams = teams.filter((t) => teamIds.has(t.id))
+      setState({ status: 'success', data: liveProjectToDetail(project, sessions, tasks, user?.id, memberPeople, memberTeams) })
     }
     getProject(projectId)
       .then((p) => { project = p; projectResolved = true; recompute() })
       .catch(() => setState({ status: 'error' }))
     const unsubS = subscribeSessions(workspaceId, (s) => { sessions = s; recompute() }, () => {})
     const unsubT = subscribeTasks(workspaceId, (t) => { tasks = t; recompute() }, () => {})
-    return () => { unsubS(); unsubT() }
+    const unsubM = subscribeProjectMembers(projectId, (m) => { members = m; recompute() }, () => {})
+    const unsubP = subscribePeople(workspaceId, (p) => { people = p; recompute() }, () => {})
+    const unsubTeams = subscribeTeams(workspaceId, (t) => { teams = t; recompute() }, () => {})
+    return () => { unsubS(); unsubT(); unsubM(); unsubP(); unsubTeams() }
   }, [projectId, workspaceId, user?.id, loadDemo])
 
   const approveDecision = useCallback(

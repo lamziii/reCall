@@ -25,7 +25,7 @@ import {
 } from 'firebase/firestore'
 import { getDb } from '@/lib/firebase/firestore'
 import { isLiveMode } from './data-mode'
-import type { LiveProjectDoc, ProjectStatus, ProjectType, TechStackItem } from './types'
+import type { LiveProjectDoc, ProjectMemberType, LiveProjectMemberDoc, ProjectStatus, ProjectType, TechStackItem } from './types'
 
 export interface CreateProjectInput {
   workspaceId: string
@@ -204,4 +204,33 @@ export function deleteProject(id: string): Promise<void> {
 /** Convenience: archive/unarchive without threading a full patch. */
 export function setProjectStatus(id: string, status: ProjectStatus): Promise<void> {
   return updateProject(id, { status })
+}
+
+// ================================================================= Members (People/Teams) — live only
+// Demo mode has no membership concept (see LiveProjectDoc's comment) — these are LIVE-only, unlike
+// the rest of this file, and callers only reach them when isLiveMode is true.
+
+export function subscribeProjectMembers(
+  projectId: string,
+  onData: (members: LiveProjectMemberDoc[]) => void,
+  onError: (err: unknown) => void = () => {},
+) {
+  return onSnapshot(
+    collection(getDb(), 'projects', projectId, 'members'),
+    (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<LiveProjectMemberDoc, 'id'>) }))),
+    onError,
+  )
+}
+
+export async function addProjectMember(projectId: string, type: ProjectMemberType, refId: string, addedBy: string): Promise<void> {
+  await setDoc(doc(getDb(), 'projects', projectId, 'members', `${type}_${refId}`), {
+    type,
+    ref_id: refId,
+    added_by: addedBy,
+    added_at: serverTimestamp(),
+  })
+}
+
+export async function removeProjectMember(projectId: string, memberId: string): Promise<void> {
+  await deleteDoc(doc(getDb(), 'projects', projectId, 'members', memberId))
 }

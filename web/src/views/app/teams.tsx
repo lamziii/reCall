@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Users } from '@/components/icons'
 import { PageContainer, PageHeader } from '@/components/layout/page'
 import { Button } from '@/components/ui/button'
@@ -7,14 +8,21 @@ import { Skeleton } from '@/components/feedback/skeleton'
 import { useToast } from '@/components/feedback/toast'
 import { useTeamsListData } from '@/data/teams/use-teams-list-data'
 import { TeamCard } from '@/components/teams/team-card'
+import { TeamCreateDialog } from '@/components/teams/team-create-dialog'
+import { isLiveMode } from '@/data/live/data-mode'
 
 export function TeamsPage() {
   const { toast } = useToast()
   const { state, refetch } = useTeamsListData()
+  const [createOpen, setCreateOpen] = useState(false)
 
   const actions = (
     <Button
-      onClick={() => toast({ title: 'New team', description: "This is a placeholder for the hackathon demo — it's not wired up to a backend yet." })}
+      onClick={() =>
+        isLiveMode
+          ? setCreateOpen(true)
+          : toast({ title: 'New team', description: "This is a placeholder for the hackathon demo — it's not wired up to a backend yet." })
+      }
     >
       New team
     </Button>
@@ -54,6 +62,7 @@ export function TeamsPage() {
             action={actions}
           />
         </div>
+        <TeamCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
       </PageContainer>
     )
   }
@@ -68,6 +77,7 @@ export function TeamsPage() {
           <TeamCard key={team.id} team={team} />
         ))}
       </div>
+      <TeamCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
     </PageContainer>
   )
 }

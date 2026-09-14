@@ -185,6 +185,8 @@ function buildDetail(project: Project, data: WorkspaceData): ProjectDetailData {
     progressPct: project.progressPct,
     aiSummary: buildAiSummary(project, projectSessions, projectDecisions, projectTasks, projectRisks),
     members: buildMembers(project, people, projectSessions),
+    teams: [],
+    people: [],
     sessions: sessionItems,
     decisions: decisionItems,
     tasks: taskItems,

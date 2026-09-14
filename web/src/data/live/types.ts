@@ -170,6 +170,61 @@ export interface TechStackItem {
   icon?: string
 }
 
+// ---- People / Teams -------------------------------------------------------------------------------
+
+export type PersonAccountStatus = 'external' | 'active'
+
+/** people/{personId} — a workspace-scoped Person: a registered account (once `user_id` is linked by
+ *  the trusted acceptInvite Function) or an external contact added manually. Clients may never set
+ *  `user_id` (enforced in firestore.rules) — identity reconciliation is a server-trusted operation. */
+export interface LivePersonDoc {
+  id: string
+  workspace_id: string
+  display_name: string
+  email: string | null
+  normalized_email: string | null
+  title?: string | null
+  organization?: string | null
+  avatar_url?: string | null
+  user_id?: string | null
+  status: PersonAccountStatus
+  created_by: string
+  created_at?: Timestamp | null
+  updated_at?: Timestamp | null
+}
+
+/** teams/{teamId} — a reusable named group of People. */
+export interface LiveTeamDoc {
+  id: string
+  workspace_id: string
+  name: string
+  description?: string | null
+  created_by: string
+  created_at?: Timestamp | null
+  updated_at?: Timestamp | null
+}
+
+/** teams/{teamId}/members/{personId} — membership row; doc id is the person id (idempotent add). */
+export interface LiveTeamMemberDoc {
+  person_id: string
+  added_by: string
+  added_at?: Timestamp | null
+}
+
+export type ProjectMemberType = 'person' | 'team'
+
+/** projects/{projectId}/members/{memberId} — an explicitly-added Person OR Team reference. Doc id
+ *  is `${type}_${ref_id}` (idempotent add, enforced in firestore.rules). Stores the REFERENCE only —
+ *  a team's current roster is resolved dynamically by the client, never copied in here, so the
+ *  project keeps following the team as its membership changes later. */
+export interface LiveProjectMemberDoc {
+  id: string
+  type: ProjectMemberType
+  ref_id: string
+  added_by: string
+  added_at?: Timestamp | null
+}
+
 /** projects/{projectId}. snake_case matches the repo's Firestore convention. */
 export interface LiveProjectDoc {
   id: string

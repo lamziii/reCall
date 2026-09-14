@@ -45,6 +45,20 @@ export interface ProjectMember {
   isOwner: boolean
 }
 
+/** An explicitly-added Team reference (see data/live/types.ts LiveProjectMemberDoc) — the project
+ *  keeps following this team dynamically, so no member list is copied in here. */
+export interface ProjectTeamSummary {
+  id: string
+  name: string
+}
+
+/** An explicitly-added Person reference. */
+export interface ProjectPersonSummary {
+  id: string
+  name: string
+  role: string
+}
+
 export interface ProjectDetailData {
   id: string
   name: string
@@ -56,6 +70,10 @@ export interface ProjectDetailData {
   progressPct: number
   aiSummary: string
   members: ProjectMember[]
+  /** Explicitly-added Teams (live mode only — empty in demo mode, which has no membership model). */
+  teams: ProjectTeamSummary[]
+  /** Explicitly-added individual People (live mode only). */
+  people: ProjectPersonSummary[]
   sessions: SessionListItem[]
   decisions: SessionDecisionItem[]
   tasks: SessionTaskItem[]

@@ -100,7 +100,7 @@ export function ProjectDetailPage() {
         </TabPanel>
 
         <TabPanel value="members" className="py-6">
-          <ProjectMembers members={data.members} />
+          <ProjectMembers project={data} projectId={projectId ?? ''} />
         </TabPanel>
 
         <TabPanel value="settings" className="py-6">

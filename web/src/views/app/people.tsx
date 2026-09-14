@@ -10,12 +10,15 @@ import { Select } from '@/components/forms/select'
 import { useToast } from '@/components/feedback/toast'
 import { usePeopleListData } from '@/data/people/use-people-list-data'
 import { PersonCard } from '@/components/people/person-card'
+import { AddPersonDialog } from '@/components/people/add-person-dialog'
+import { isLiveMode } from '@/data/live/data-mode'
 
 export function PeoplePage() {
   const { toast } = useToast()
   const { state, refetch } = usePeopleListData()
   const [search, setSearch] = useState('')
   const [department, setDepartment] = useState('all')
+  const [addOpen, setAddOpen] = useState(false)
 
   const hasActiveFilters = search.trim() !== '' || department !== 'all'
 
@@ -35,8 +38,14 @@ export function PeoplePage() {
   }, [state, search, department])
 
   const actions = (
-    <Button onClick={() => toast({ title: 'Invite people', description: "This is a placeholder for the hackathon demo — it's not wired up to a backend yet." })}>
-      Invite people
+    <Button
+      onClick={() =>
+        isLiveMode
+          ? setAddOpen(true)
+          : toast({ title: 'Add person', description: "This is a placeholder for the hackathon demo — it's not wired up to a backend yet." })
+      }
+    >
+      Add person
     </Button>
   )
 
@@ -67,8 +76,9 @@ export function PeoplePage() {
       <PageContainer>
         <PageHeader title="People" description="Everyone in your workspace." actions={actions} />
         <div className="flex flex-1 items-center justify-center">
-          <EmptyState icon={<Users />} title="No people yet" description="Invite teammates to start collaborating in Recall." action={actions} />
+          <EmptyState icon={<Users />} title="No people yet" description="Add teammates or contacts to start collaborating in Recall." action={actions} />
         </div>
+        <AddPersonDialog open={addOpen} onOpenChange={setAddOpen} />
       </PageContainer>
     )
   }
@@ -128,6 +138,7 @@ export function PeoplePage() {
           ))}
         </div>
       )}
+      <AddPersonDialog open={addOpen} onOpenChange={setAddOpen} />
     </PageContainer>
   )
 }

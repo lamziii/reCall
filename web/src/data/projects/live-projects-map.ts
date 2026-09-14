@@ -5,7 +5,7 @@
  * ProjectStatus the UI's status badge understands. Counts and progress are DERIVED from related
  * entities queried by project_id (never stored on the project).
  */
-import type { LiveProjectDoc, LiveSessionDoc, LiveTaskDoc } from '@/data/live/types'
+import type { LivePersonDoc, LiveProjectDoc, LiveSessionDoc, LiveTaskDoc, LiveTeamDoc } from '@/data/live/types'
 import { sessionListItem, tsToIso, statusDbToView, priorityDbToView } from '@/data/live/mappers'
 import { formatDateLabel, formatFullDateTime, formatDueLabel } from '@/data/home/format'
 import type { ProjectStatus as DemoProjectStatus } from '@/data/types'
@@ -67,6 +67,8 @@ export function liveProjectToDetail(
   sessions: LiveSessionDoc[],
   tasks: LiveTaskDoc[],
   userId: string | undefined,
+  memberPeople: LivePersonDoc[] = [],
+  memberTeams: LiveTeamDoc[] = [],
 ): ProjectDetailData {
   const ps = projectSessions(sessions, p.id)
   const pt = projectTasks(tasks, p.id)
@@ -110,6 +112,8 @@ export function liveProjectToDetail(
     progressPct: progressFromTasks(pt),
     aiSummary,
     members: [owner],
+    teams: memberTeams.map((t) => ({ id: t.id, name: t.name })),
+    people: memberPeople.map((person) => ({ id: person.id, name: person.display_name, role: person.title || (person.status === 'active' ? 'Member' : 'External contact') })),
     sessions: sessionItems,
     decisions: [],
     tasks: taskItems,
