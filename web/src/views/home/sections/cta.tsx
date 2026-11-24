@@ -1,64 +1,65 @@
-import { useNavigate, Link } from '@/lib/router-compat'
-import { ArrowRight } from 'lucide-react'
+import { Link } from '@/lib/router-compat'
 import { Container } from '@/components/layout/container'
-import { Button } from '@/components/ui/button'
+import { PublicButton } from '@/views/public/ui'
 import { Reveal } from '../reveal'
 import dashboardImage from '@/assets/marketing/recall-session-review.webp'
 
+/** The close: one last line and the product, fading into the panel; the footer's light ends the page. */
 export function CtaSection() {
-  const navigate = useNavigate()
   return (
-    <section className="scroll-mt-24 py-16 sm:py-20 lg:py-24">
+    <section className="relative scroll-mt-24 py-20 sm:py-28 lg:py-32">
       <Container width="page">
-        <div className="relative isolate overflow-hidden rounded-[1.75rem] border border-border bg-surface px-6 pt-20 text-center sm:px-12 sm:pt-28">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_46%_60%_at_50%_0%,color-mix(in_oklch,var(--color-accent-500)_20%,transparent),transparent_72%)]"
-          />
+        <div className="l-card relative isolate overflow-hidden px-6 pt-20 text-center sm:px-12 sm:pt-28">
           <Reveal>
-            <h2 className="mx-auto max-w-[16ch] text-balance text-[clamp(1.875rem,1.3rem+2.2vw,3rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-foreground">
+            <h2 className="mx-auto max-w-[16ch] text-balance text-[clamp(2.25rem,1.3rem+3.2vw,4rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-[var(--l-paper)]">
               A memory that never forgets.
             </h2>
           </Reveal>
           <Reveal delay={0.08}>
-            <p className="mx-auto mt-4 max-w-[36ch] text-body-lg text-muted-foreground">
+            <p className="mx-auto mt-5 max-w-[36ch] text-[clamp(1.0625rem,1rem+0.2vw,1.1875rem)] leading-[1.6] text-[var(--l-mute)]">
               Start free. Your first meeting is searchable in minutes.
             </p>
           </Reveal>
-          <Reveal delay={0.16}>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Button size="lg" rightIcon={<ArrowRight />} onClick={() => navigate('/onboarding')}>
+          <Reveal delay={0.14}>
+            <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+              <PublicButton to="/onboarding" size="lg" arrow>
                 Start free
-              </Button>
-              <Button variant="secondary" size="lg" onClick={() => navigate('/plans')}>
+              </PublicButton>
+              <PublicButton to="/plans" size="lg" variant="secondary">
                 See pricing
-              </Button>
+              </PublicButton>
             </div>
           </Reveal>
-          <Reveal delay={0.24}>
-            <p className="mt-5 text-caption text-subtle-foreground">
+          <Reveal delay={0.2}>
+            <p className="mt-6 text-[14px] text-[var(--l-soft)]">
               No credit card required ·{' '}
-              <Link to="/login" className="focus-ring rounded-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
+              <Link to="/login" className="l-underline text-[var(--l-mute)] hover:text-[var(--l-paper)]">
                 Sign in
               </Link>
             </p>
           </Reveal>
 
-          {/* Small dashboard preview, fading into the panel */}
-          <Reveal delay={0.3} className="mt-14">
+          {/* A slice of the product, sitting in the light and fading into the panel's floor */}
+          <Reveal delay={0.26} className="mt-14 sm:mt-16">
             <div className="relative mx-auto max-w-3xl">
-              <div aria-hidden className="hero-dashboard-ambient pointer-events-none absolute -inset-x-10 -top-8 -z-10 h-40 rounded-xl" />
-              <img
-                src={dashboardImage.src}
-                alt=""
-                aria-hidden
-                width={1586}
-                height={992}
-                loading="lazy"
-                decoding="async"
-                className="block w-full rounded-t-xl border border-border border-b-0 shadow-[0_20px_60px_-25px_rgba(0,0,0,0.6)]"
-                style={{ maskImage: 'linear-gradient(to bottom, black 55%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, black 55%, transparent)' }}
-              />
+              <div
+                className="l-card-raised rounded-b-none rounded-t-[18px] p-1.5 pb-0"
+                style={{
+                  maskImage: 'linear-gradient(to bottom, black 50%, transparent)',
+                  WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent)',
+                }}
+              >
+                <img
+                  src={dashboardImage.src}
+                  alt=""
+                  aria-hidden
+                  width={1586}
+                  height={992}
+                  loading="lazy"
+                  decoding="async"
+                  className="block w-full rounded-t-[13px]"
+                />
+              </div>
             </div>
           </Reveal>
         </div>

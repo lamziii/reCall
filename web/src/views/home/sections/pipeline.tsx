@@ -8,31 +8,37 @@ const STEPS = [
   { icon: Network, title: 'Remember', body: 'Each one links to its people and projects, for good.' },
 ]
 
+/** A short run of squares handing the light from one step to the next. */
+function Trail() {
+  return (
+    <span aria-hidden className="hidden flex-1 items-center gap-[6px] px-4 md:flex">
+      {[0.55, 0.42, 0.3, 0.2, 0.12, 0.07].map((a) => (
+        <span key={a} className="size-[7px] rounded-[2px] bg-[var(--l-blue)]" style={{ opacity: a }} />
+      ))}
+    </span>
+  )
+}
+
 export function PipelineSection() {
   return (
     <SectionShell
       id="how"
-      eyebrow="How it works"
       title="Talk. Recall does the rest."
       description="Three steps, fully automatic, after every conversation."
     >
-      <Stagger className="grid gap-10 md:grid-cols-3">
+      <Stagger className="grid gap-10 border-t border-[var(--l-line)] pt-10 md:grid-cols-3 md:gap-0">
         {STEPS.map((s, i) => (
           <RevealItem key={s.title}>
-            <div className="relative flex flex-col gap-4">
-              {i < STEPS.length - 1 && (
-                <span
-                  aria-hidden
-                  className="absolute left-11 top-5 hidden h-px w-[calc(100%-2rem)] bg-gradient-to-r from-border-strong to-transparent md:block"
-                />
-              )}
-              <div className="flex size-10 items-center justify-center rounded-full border border-border bg-surface text-accent">
-                <s.icon className="size-[18px]" strokeWidth={1.5} aria-hidden />
+            <div className="flex flex-col gap-5 md:pr-8">
+              <div className="flex items-center">
+                <span className="flex size-12 flex-none items-center justify-center rounded-[var(--l-r-btn)] bg-[var(--l-ink-3)] text-[var(--l-paper)] shadow-[inset_0_0_0_1px_var(--l-line-2)]">
+                  <s.icon className="size-5" strokeWidth={1.6} aria-hidden />
+                </span>
+                {i < STEPS.length - 1 && <Trail />}
               </div>
-              <div className="flex flex-col gap-1.5">
-                <span className="font-mono text-caption tracking-widest text-subtle-foreground">0{i + 1}</span>
-                <h3 className="text-title font-semibold text-foreground">{s.title}</h3>
-                <p className="max-w-[26ch] text-small text-muted-foreground">{s.body}</p>
+              <div className="flex flex-col gap-2">
+                <h3 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--l-paper)]">{s.title}</h3>
+                <p className="max-w-[28ch] text-[16px] leading-[1.55] text-[var(--l-mute)]">{s.body}</p>
               </div>
             </div>
           </RevealItem>

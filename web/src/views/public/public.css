@@ -1,0 +1,320 @@
+/*
+ * Recall's public world (/, /plans, /login), shared with the recall-waitlist site: a near-black ink
+ * ground carrying a quiet field of small rounded squares, white Inter, and "pixel light" (the
+ * horizon frame graded to Recall blue) seen only through those squares. Colour is semantic only:
+ * emerald = decision, blue = task / action, rose = risk / recording, amber = open question.
+ *
+ * Grid geometry is shared with views/public/pixel/grid.ts: 20px squares, 4px corners, 28px pitch,
+ * one square centred on the page, rows anchored to the top of the document.
+ */
+
+[data-public] {
+  --l-ink: oklch(13.5% 0.004 260);
+  --l-ink-2: oklch(16.5% 0.004 260);
+  --l-ink-3: oklch(20% 0.005 260);
+  --l-ink-4: oklch(23.5% 0.005 260);
+  --l-line: oklch(24% 0.005 260);
+  --l-line-2: oklch(30% 0.006 260);
+  --l-paper: oklch(98% 0.001 260);
+  --l-paper-2: oklch(92% 0.003 260);
+  --l-mute: oklch(74% 0.008 260);
+  --l-soft: oklch(64% 0.008 260);
+  /* The quietest readable grey: ≥4.5:1 on the ink ground and on cards (placeholders, excluded rows). */
+  --l-dim: oklch(63% 0.008 260);
+
+  --l-emerald: oklch(76% 0.16 160);
+  --l-rose: oklch(69% 0.19 18);
+  --l-blue: oklch(68% 0.16 262);
+  --l-blue-deep: oklch(58% 0.19 262);
+  --l-amber: oklch(83% 0.15 78);
+
+  --l-r-sm: 6px;
+  --l-r-btn: 10px;
+  --l-r-field: 12px;
+  --l-r-card: 20px;
+
+  --l-shadow-card: 0 1px 0 oklch(100% 0 0 / 0.04) inset, 0 24px 48px -28px oklch(0% 0 0 / 0.7);
+  --l-shadow-float: 0 1px 0 oklch(100% 0 0 / 0.05) inset, 0 40px 90px -40px oklch(0% 0 0 / 0.85);
+
+  --l-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  background-color: var(--l-ink);
+  /* The page's ground: one 20px rounded square per 28px cell, barely there. Centred on the page so
+     it lines up with the canvas-drawn light (see pixel/grid.ts). */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect x='4' y='4' width='20' height='20' rx='4' fill='white' fill-opacity='0.016'/%3E%3C/svg%3E");
+  background-size: 28px 28px;
+  background-position: 50% 0;
+  color: var(--l-paper);
+  font-feature-settings: 'ss01', 'cv11';
+  /* Pools of light reach past their containers; never into a horizontal scroll. */
+  overflow-x: clip;
+}
+
+/* ---- Browser surfaces ---- */
+html:has([data-public]) {
+  background-color: oklch(13.5% 0.004 260);
+  scrollbar-color: oklch(30% 0.006 260) oklch(13.5% 0.004 260);
+  scrollbar-width: thin;
+}
+[data-public] ::selection {
+  background: var(--l-blue);
+  color: var(--l-ink);
+}
+[data-public] input {
+  caret-color: var(--l-blue);
+}
+[data-public] :focus-visible {
+  outline: 2px solid var(--l-blue);
+  outline-offset: 3px;
+}
+[data-public] :is(input, textarea, select):focus-visible {
+  outline: none;
+}
+[data-public] .l-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Component classes live in the components layer so Tailwind utilities on the same element
+ * (sizes, widths, radii) still win, exactly like the rest of the design system.
+ */
+@layer components {
+/* ---- Controls ---- */
+[data-public] .l-tr {
+  transition:
+    color 180ms var(--l-ease),
+    background-color 180ms var(--l-ease),
+    border-color 180ms var(--l-ease),
+    box-shadow 180ms var(--l-ease),
+    opacity 180ms var(--l-ease),
+    transform 320ms var(--l-ease);
+}
+
+.l-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--l-r-btn);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 180ms var(--l-ease),
+    background-color 180ms var(--l-ease),
+    box-shadow 180ms var(--l-ease),
+    transform 320ms var(--l-ease);
+}
+.l-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.l-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.l-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: transform 320ms var(--l-ease);
+}
+.l-btn:hover:not(:disabled) .l-btn-arrow {
+  transform: translateX(2px);
+}
+.l-btn[data-size='md'] {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.l-btn[data-size='lg'] {
+  height: 52px;
+  padding: 0 22px;
+  font-size: 16px;
+}
+.l-btn[data-variant='primary'] {
+  background: var(--l-paper);
+  color: var(--l-ink);
+  box-shadow: 0 10px 28px -14px oklch(68% 0.16 262 / 0.55);
+}
+.l-btn[data-variant='primary']:hover:not(:disabled) {
+  background: oklch(100% 0 0);
+}
+.l-btn[data-variant='secondary'] {
+  background: oklch(100% 0 0 / 0.06);
+  color: var(--l-paper);
+  box-shadow: inset 0 0 0 1px oklch(100% 0 0 / 0.16);
+}
+.l-btn[data-variant='secondary']:hover:not(:disabled) {
+  background: oklch(100% 0 0 / 0.11);
+}
+.l-btn[data-variant='quiet'] {
+  color: var(--l-mute);
+}
+.l-btn[data-variant='quiet']:hover:not(:disabled) {
+  color: var(--l-paper);
+  background: oklch(100% 0 0 / 0.06);
+}
+
+.l-link {
+  color: var(--l-mute);
+  text-decoration: none;
+  border-radius: 4px;
+  transition: color 180ms var(--l-ease);
+}
+.l-link:hover {
+  color: var(--l-paper);
+}
+.l-underline {
+  text-decoration: underline;
+  text-decoration-color: oklch(100% 0 0 / 0.3);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color 180ms var(--l-ease), color 180ms var(--l-ease);
+}
+.l-underline:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Text fields: ink well, hairline, a ring of Recall blue on focus. */
+.l-input {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 52px;
+  border-radius: var(--l-r-field);
+  background: oklch(100% 0 0 / 0.035);
+  box-shadow: inset 0 0 0 1px var(--l-line-2);
+  color: var(--l-paper);
+  font-size: 16px;
+  transition: box-shadow 180ms var(--l-ease), background-color 180ms var(--l-ease);
+}
+.l-input:hover {
+  box-shadow: inset 0 0 0 1px oklch(38% 0.006 260);
+}
+.l-input:is(:focus-visible, :focus-within) {
+  background: oklch(100% 0 0 / 0.05);
+  box-shadow:
+    inset 0 0 0 1px var(--l-blue),
+    0 0 0 4px oklch(68% 0.16 262 / 0.18);
+}
+.l-input[aria-invalid='true'],
+.l-input:has([aria-invalid='true']) {
+  box-shadow:
+    inset 0 0 0 1px var(--l-rose),
+    0 0 0 4px oklch(69% 0.19 18 / 0.14);
+}
+.l-input::placeholder,
+.l-input input::placeholder {
+  color: var(--l-dim);
+}
+
+/* ---- Semantic colour ---- */
+[data-kind='decision'] { --k: var(--l-emerald); }
+[data-kind='task'] { --k: var(--l-blue); }
+[data-kind='risk'] { --k: var(--l-rose); }
+[data-kind='question'] { --k: var(--l-amber); }
+[data-kind='neutral'] { --k: var(--l-mute); }
+
+.l-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--l-r-sm);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--k, var(--l-mute));
+  background: color-mix(in oklch, var(--k, var(--l-mute)) 14%, transparent);
+  white-space: nowrap;
+}
+.l-chip::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 1.5px;
+  background: currentColor;
+}
+
+/* ---- Surfaces ---- */
+.l-card {
+  border-radius: var(--l-r-card);
+  background: var(--l-ink-2);
+  box-shadow: inset 0 0 0 1px var(--l-line), var(--l-shadow-card);
+}
+.l-card-raised {
+  border-radius: var(--l-r-card);
+  background: var(--l-ink-3);
+  box-shadow: inset 0 0 0 1px var(--l-line-2), var(--l-shadow-float);
+}
+
+}
+
+/* ---- Hero light ---- */
+/* The copy and the screenshot rise in once the light has opened (data-intro flips to "live"). */
+.l-in {
+  opacity: 0;
+}
+[data-intro='live'] .l-in {
+  animation: l-in 1.1s var(--l-ease) var(--d, 0s) both;
+}
+@keyframes l-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+/* The breath: the high-contrast frame swells outward from the horizon and fades, every few seconds,
+   while the rays fan slowly around the horizon point. Paused while the hero is off screen. */
+.l-glow-turn {
+  transform-origin: 50% 70%;
+  animation: l-turn 22s ease-in-out infinite alternate;
+}
+.l-glow {
+  opacity: 0;
+  transform-origin: 50% 70%;
+  animation: l-breath 7.6s ease-in-out 2.6s infinite;
+}
+.l-drift {
+  animation: l-drift 28s ease-in-out infinite alternate;
+}
+[data-asleep] :is(.l-glow, .l-glow-turn, .l-drift) {
+  animation-play-state: paused;
+}
+@keyframes l-breath {
+  0% { opacity: 0; transform: scale(0.97); }
+  32% { opacity: 0.8; transform: scale(1.03); }
+  75% { opacity: 0; transform: scale(1.13); }
+  100% { opacity: 0; transform: scale(1.13); }
+}
+@keyframes l-turn {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(3deg); }
+}
+@keyframes l-drift {
+  from { transform: none; }
+  to { transform: scale(1.045) translateX(-1%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .l-in,
+  [data-intro='live'] .l-in {
+    opacity: 1;
+    animation: none;
+  }
+  .l-glow,
+  .l-glow-turn,
+  .l-drift {
+    animation: none;
+  }
+}

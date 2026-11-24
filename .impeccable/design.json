@@ -1,0 +1,563 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-24T09:40:57.577Z",
+  "title": "Design System: Recall (public pages)",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(13.5% 0.004 260)",
+        "tonalRamp": [
+          "oklch(10% 0.005 260)",
+          "oklch(14% 0.005 260)",
+          "oklch(20% 0.005 260)",
+          "oklch(30% 0.005 260)",
+          "oklch(45% 0.005 260)",
+          "oklch(64% 0.005 260)",
+          "oklch(80% 0.005 260)",
+          "oklch(96% 0.005 260)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2 (card)",
+        "canonical": "oklch(16.5% 0.004 260)",
+        "tonalRamp": [
+          "oklch(10% 0.005 260)",
+          "oklch(14% 0.005 260)",
+          "oklch(20% 0.005 260)",
+          "oklch(30% 0.005 260)",
+          "oklch(45% 0.005 260)",
+          "oklch(64% 0.005 260)",
+          "oklch(80% 0.005 260)",
+          "oklch(96% 0.005 260)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3 (raised card)",
+        "canonical": "oklch(20% 0.005 260)",
+        "tonalRamp": [
+          "oklch(10% 0.005 260)",
+          "oklch(14% 0.005 260)",
+          "oklch(20% 0.005 260)",
+          "oklch(30% 0.005 260)",
+          "oklch(45% 0.005 260)",
+          "oklch(64% 0.005 260)",
+          "oklch(80% 0.005 260)",
+          "oklch(96% 0.005 260)"
+        ]
+      },
+      "ink-4": {
+        "role": "neutral",
+        "displayName": "Ink 4 (inset)",
+        "canonical": "oklch(23.5% 0.005 260)",
+        "tonalRamp": [
+          "oklch(10% 0.005 260)",
+          "oklch(14% 0.005 260)",
+          "oklch(20% 0.005 260)",
+          "oklch(30% 0.005 260)",
+          "oklch(45% 0.005 260)",
+          "oklch(64% 0.005 260)",
+          "oklch(80% 0.005 260)",
+          "oklch(96% 0.005 260)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "oklch(24% 0.005 260)",
+        "tonalRamp": [
+          "oklch(10% 0.005 260)",
+          "oklch(14% 0.005 260)",
+          "oklch(20% 0.005 260)",
+          "oklch(30% 0.005 260)",
+          "oklch(45% 0.005 260)",
+          "oklch(64% 0.005 260)",
+          "oklch(80% 0.005 260)",
+          "oklch(96% 0.005 260)"
+        ]
+      },
+      "line-2": {
+        "role": "neutral",
+        "displayName": "Line 2",
+        "canonical": "oklch(30% 0.006 260)",
+        "tonalRamp": [
+          "oklch(10% 0.005 260)",
+          "oklch(14% 0.005 260)",
+          "oklch(20% 0.005 260)",
+          "oklch(30% 0.005 260)",
+          "oklch(45% 0.005 260)",
+          "oklch(64% 0.005 260)",
+          "oklch(80% 0.005 260)",
+          "oklch(96% 0.005 260)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(98% 0.001 260)",
+        "tonalRamp": [
+          "oklch(10% 0.005 260)",
+          "oklch(14% 0.005 260)",
+          "oklch(20% 0.005 260)",
+          "oklch(30% 0.005 260)",
+          "oklch(45% 0.005 260)",
+          "oklch(64% 0.005 260)",
+          "oklch(80% 0.005 260)",
+          "oklch(96% 0.005 260)"
+        ]
+      },
+      "paper-2": {
+        "role": "neutral",
+        "displayName": "Paper 2",
+        "canonical": "oklch(92% 0.003 260)",
+        "tonalRamp": [
+          "oklch(10% 0.005 260)",
+          "oklch(14% 0.005 260)",
+          "oklch(20% 0.005 260)",
+          "oklch(30% 0.005 260)",
+          "oklch(45% 0.005 260)",
+          "oklch(64% 0.005 260)",
+          "oklch(80% 0.005 260)",
+          "oklch(96% 0.005 260)"
+        ]
+      },
+      "mute": {
+        "role": "neutral",
+        "displayName": "Mute",
+        "canonical": "oklch(74% 0.008 260)",
+        "tonalRamp": [
+          "oklch(10% 0.005 260)",
+          "oklch(14% 0.005 260)",
+          "oklch(20% 0.005 260)",
+          "oklch(30% 0.005 260)",
+          "oklch(45% 0.005 260)",
+          "oklch(64% 0.005 260)",
+          "oklch(80% 0.005 260)",
+          "oklch(96% 0.005 260)"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Soft",
+        "canonical": "oklch(64% 0.008 260)",
+        "tonalRamp": [
+          "oklch(10% 0.005 260)",
+          "oklch(14% 0.005 260)",
+          "oklch(20% 0.005 260)",
+          "oklch(30% 0.005 260)",
+          "oklch(45% 0.005 260)",
+          "oklch(64% 0.005 260)",
+          "oklch(80% 0.005 260)",
+          "oklch(96% 0.005 260)"
+        ]
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Dim (quietest readable)",
+        "canonical": "oklch(63% 0.008 260)",
+        "tonalRamp": [
+          "oklch(10% 0.005 260)",
+          "oklch(14% 0.005 260)",
+          "oklch(20% 0.005 260)",
+          "oklch(30% 0.005 260)",
+          "oklch(45% 0.005 260)",
+          "oklch(64% 0.005 260)",
+          "oklch(80% 0.005 260)",
+          "oklch(96% 0.005 260)"
+        ]
+      },
+      "recall-blue": {
+        "role": "primary",
+        "displayName": "Recall Blue",
+        "canonical": "oklch(68% 0.16 262)",
+        "tonalRamp": [
+          "oklch(15% 0.068 262)",
+          "oklch(25% 0.095 262)",
+          "oklch(35% 0.122 262)",
+          "oklch(48% 0.157 262)",
+          "oklch(60% 0.190 262)",
+          "oklch(72% 0.157 262)",
+          "oklch(84% 0.125 262)",
+          "oklch(95% 0.095 262)"
+        ]
+      },
+      "recall-blue-deep": {
+        "role": "primary",
+        "displayName": "Deep Recall Blue",
+        "canonical": "oklch(58% 0.19 262)",
+        "tonalRamp": [
+          "oklch(15% 0.068 262)",
+          "oklch(25% 0.095 262)",
+          "oklch(35% 0.122 262)",
+          "oklch(48% 0.157 262)",
+          "oklch(60% 0.190 262)",
+          "oklch(72% 0.157 262)",
+          "oklch(84% 0.125 262)",
+          "oklch(95% 0.095 262)"
+        ]
+      },
+      "emerald": {
+        "role": "secondary",
+        "displayName": "Decision Emerald",
+        "canonical": "oklch(76% 0.16 160)",
+        "tonalRamp": [
+          "oklch(15% 0.057 160)",
+          "oklch(25% 0.080 160)",
+          "oklch(35% 0.103 160)",
+          "oklch(48% 0.133 160)",
+          "oklch(60% 0.160 160)",
+          "oklch(72% 0.133 160)",
+          "oklch(84% 0.105 160)",
+          "oklch(95% 0.080 160)"
+        ]
+      },
+      "rose": {
+        "role": "secondary",
+        "displayName": "Risk Rose",
+        "canonical": "oklch(69% 0.19 18)",
+        "tonalRamp": [
+          "oklch(15% 0.068 18)",
+          "oklch(25% 0.095 18)",
+          "oklch(35% 0.122 18)",
+          "oklch(48% 0.157 18)",
+          "oklch(60% 0.190 18)",
+          "oklch(72% 0.157 18)",
+          "oklch(84% 0.125 18)",
+          "oklch(95% 0.095 18)"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Question Amber",
+        "canonical": "oklch(83% 0.15 78)",
+        "tonalRamp": [
+          "oklch(15% 0.054 78)",
+          "oklch(25% 0.075 78)",
+          "oklch(35% 0.096 78)",
+          "oklch(48% 0.124 78)",
+          "oklch(60% 0.150 78)",
+          "oklch(72% 0.124 78)",
+          "oklch(84% 0.099 78)",
+          "oklch(95% 0.075 78)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline only; second line in paper at 56%."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Every section title (SECTION_TITLE), max 18ch, balanced."
+      },
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "Short task pages such as sign-in."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Plan prices, tabular numerals."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card titles such as plan names."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "The one supporting line under a headline (SECTION_LEAD), mute, max 44ch."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Card copy and feature lists."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, nav links, buttons."
+      },
+      "chip": {
+        "displayName": "Chip",
+        "purpose": "Semantic chips."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 0 oklch(100% 0 0 / 0.04) inset, 0 24px 48px -28px oklch(0% 0 0 / 0.7)",
+        "purpose": "Resting cards, with an inset line hairline."
+      },
+      {
+        "name": "float",
+        "value": "0 1px 0 oklch(100% 0 0 / 0.05) inset, 0 40px 90px -40px oklch(0% 0 0 / 0.85)",
+        "purpose": "Raised cards, the hero screenshot frame, the highlighted plan."
+      },
+      {
+        "name": "primary-glow",
+        "value": "0 10px 28px -14px oklch(68% 0.16 262 / 0.55)",
+        "purpose": "Under the paper primary button only."
+      },
+      {
+        "name": "field-focus",
+        "value": "inset 0 0 0 1px oklch(68% 0.16 262), 0 0 0 4px oklch(68% 0.16 262 / 0.18)",
+        "purpose": "Focused text fields."
+      },
+      {
+        "name": "field-error",
+        "value": "inset 0 0 0 1px oklch(69% 0.19 18), 0 0 0 4px oklch(69% 0.19 18 / 0.14)",
+        "purpose": "Invalid text fields."
+      },
+      {
+        "name": "focus-outline",
+        "value": "outline: 2px solid oklch(68% 0.16 262); outline-offset: 3px",
+        "purpose": "Every focus-visible element except fields."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-expo-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The world easing for every transition and the entrance."
+      },
+      {
+        "name": "state",
+        "value": "180ms",
+        "purpose": "Colour, background, border, shadow and opacity transitions."
+      },
+      {
+        "name": "transform",
+        "value": "320ms",
+        "purpose": "Press nudge (translateY 1px) and arrow slide (translateX 2px)."
+      },
+      {
+        "name": "entrance-light",
+        "value": "0.1s to 0.7s",
+        "purpose": "Hero horizon row lights from the centre outward."
+      },
+      {
+        "name": "entrance-open",
+        "value": "0.75s to 2.9s, complete by 3.4s",
+        "purpose": "Hero picture opens square by square away from the horizon."
+      },
+      {
+        "name": "rise-in",
+        "value": "1.1s, translateY 18px, blur 10px to 0, stagger 0.55s to 1.45s",
+        "purpose": "Hero copy and screenshot after the light opens (.l-in)."
+      },
+      {
+        "name": "breath",
+        "value": "7.6s ease-in-out infinite, 2.6s delay",
+        "purpose": "High-contrast frame swells from the horizon and fades."
+      },
+      {
+        "name": "turn",
+        "value": "22s ease-in-out infinite alternate, 3deg each way",
+        "purpose": "Rays fan slowly around the horizon point."
+      },
+      {
+        "name": "drift",
+        "value": "28s ease-in-out infinite alternate, scale 1.045",
+        "purpose": "The light frame drifts."
+      },
+      {
+        "name": "loading-squares",
+        "value": "pulse, 160ms stagger",
+        "purpose": "Three-square loading mark in action buttons."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "static complete content",
+        "purpose": "No entrance, breath, turn, drift, shimmer or pool cycle; all copy visible."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ],
+    "grid": {
+      "pitch": "28px",
+      "square": "20px",
+      "radius": "4px",
+      "restingAlpha": 0.016,
+      "columns": "one square centred on the page (background-position 50% 0)",
+      "rows": "anchored to the top of the document",
+      "source": "web/src/views/public/pixel/grid.ts"
+    },
+    "lightAsset": {
+      "src": "web/public/landing/horizon.avif",
+      "grade": "grayscale(1) contrast(1.3) brightness(0.95), then mix-blend-color oklch(58% 0.19 262)",
+      "provenance": "ported from the sibling recall-waitlist repo"
+    },
+    "scope": {
+      "applies": [
+        "/",
+        "/plans",
+        "/login"
+      ],
+      "switch": "data-public on the (marketing) and (auth) layouts, which import web/src/views/public/public.css",
+      "excludes": "/app/* keeps its own tokens in web/src/styles/tokens/*.css",
+      "next": "/onboarding"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Paper-white face with a soft Recall blue glow; the one main action per view.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Start free <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></button>",
+      "css": ".ds-btn{--l-ink:oklch(13.5% 0.004 260);--l-ink-2:oklch(16.5% 0.004 260);--l-ink-3:oklch(20% 0.005 260);--l-line:oklch(24% 0.005 260);--l-line-2:oklch(30% 0.006 260);--l-paper:oklch(98% 0.001 260);--l-mute:oklch(74% 0.008 260);--l-dim:oklch(63% 0.008 260);--l-blue:oklch(68% 0.16 262);--l-emerald:oklch(76% 0.16 160);--l-rose:oklch(69% 0.19 18);--l-amber:oklch(83% 0.15 78);--l-ease:cubic-bezier(0.16,1,0.3,1);font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'ss01','cv11';display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:10px;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:color 180ms var(--l-ease),background-color 180ms var(--l-ease),box-shadow 180ms var(--l-ease),transform 320ms var(--l-ease);}.ds-btn:active{transform:translateY(1px);}.ds-btn:focus-visible{outline:2px solid var(--l-blue);outline-offset:3px;}.ds-btn svg{width:16px;height:16px;transition:transform 320ms var(--l-ease);}.ds-btn:hover svg{transform:translateX(2px);}.ds-btn-primary{background:var(--l-paper);color:var(--l-ink);box-shadow:0 10px 28px -14px oklch(68% 0.16 262 / 0.55);}.ds-btn-primary:hover{background:oklch(100% 0 0);}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ringed white wash; the second action beside a primary (See pricing).",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">See pricing</button>",
+      "css": ".ds-btn{--l-ink:oklch(13.5% 0.004 260);--l-ink-2:oklch(16.5% 0.004 260);--l-ink-3:oklch(20% 0.005 260);--l-line:oklch(24% 0.005 260);--l-line-2:oklch(30% 0.006 260);--l-paper:oklch(98% 0.001 260);--l-mute:oklch(74% 0.008 260);--l-dim:oklch(63% 0.008 260);--l-blue:oklch(68% 0.16 262);--l-emerald:oklch(76% 0.16 160);--l-rose:oklch(69% 0.19 18);--l-amber:oklch(83% 0.15 78);--l-ease:cubic-bezier(0.16,1,0.3,1);font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'ss01','cv11';display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:10px;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:color 180ms var(--l-ease),background-color 180ms var(--l-ease),box-shadow 180ms var(--l-ease),transform 320ms var(--l-ease);}.ds-btn:active{transform:translateY(1px);}.ds-btn:focus-visible{outline:2px solid var(--l-blue);outline-offset:3px;}.ds-btn svg{width:16px;height:16px;transition:transform 320ms var(--l-ease);}.ds-btn:hover svg{transform:translateX(2px);}.ds-btn-secondary{background:oklch(100% 0 0 / 0.06);color:var(--l-paper);box-shadow:inset 0 0 0 1px oklch(100% 0 0 / 0.16);}.ds-btn-secondary:hover{background:oklch(100% 0 0 / 0.11);}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Unfilled; nav actions (Sign in) and icon buttons.",
+      "html": "<button class=\"ds-btn ds-btn-quiet\">Sign in</button>",
+      "css": ".ds-btn{--l-ink:oklch(13.5% 0.004 260);--l-ink-2:oklch(16.5% 0.004 260);--l-ink-3:oklch(20% 0.005 260);--l-line:oklch(24% 0.005 260);--l-line-2:oklch(30% 0.006 260);--l-paper:oklch(98% 0.001 260);--l-mute:oklch(74% 0.008 260);--l-dim:oklch(63% 0.008 260);--l-blue:oklch(68% 0.16 262);--l-emerald:oklch(76% 0.16 160);--l-rose:oklch(69% 0.19 18);--l-amber:oklch(83% 0.15 78);--l-ease:cubic-bezier(0.16,1,0.3,1);font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'ss01','cv11';display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:10px;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:color 180ms var(--l-ease),background-color 180ms var(--l-ease),box-shadow 180ms var(--l-ease),transform 320ms var(--l-ease);}.ds-btn:active{transform:translateY(1px);}.ds-btn:focus-visible{outline:2px solid var(--l-blue);outline-offset:3px;}.ds-btn svg{width:16px;height:16px;transition:transform 320ms var(--l-ease);}.ds-btn:hover svg{transform:translateX(2px);}.ds-btn-quiet{background:transparent;color:var(--l-mute);}.ds-btn-quiet:hover{background:oklch(100% 0 0 / 0.06);color:var(--l-paper);}"
+    },
+    {
+      "name": "Loading Button",
+      "kind": "button",
+      "refersTo": "button-primary-lg",
+      "description": "Large primary in its busy state: three squares lighting in turn.",
+      "html": "<button class=\"ds-btn ds-btn-primary ds-btn-lg\" aria-busy=\"true\"><span class=\"ds-sq\"><i></i><i></i><i></i></span>Signing in</button>",
+      "css": ".ds-btn{--l-ink:oklch(13.5% 0.004 260);--l-ink-2:oklch(16.5% 0.004 260);--l-ink-3:oklch(20% 0.005 260);--l-line:oklch(24% 0.005 260);--l-line-2:oklch(30% 0.006 260);--l-paper:oklch(98% 0.001 260);--l-mute:oklch(74% 0.008 260);--l-dim:oklch(63% 0.008 260);--l-blue:oklch(68% 0.16 262);--l-emerald:oklch(76% 0.16 160);--l-rose:oklch(69% 0.19 18);--l-amber:oklch(83% 0.15 78);--l-ease:cubic-bezier(0.16,1,0.3,1);font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'ss01','cv11';display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:10px;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:color 180ms var(--l-ease),background-color 180ms var(--l-ease),box-shadow 180ms var(--l-ease),transform 320ms var(--l-ease);}.ds-btn:active{transform:translateY(1px);}.ds-btn:focus-visible{outline:2px solid var(--l-blue);outline-offset:3px;}.ds-btn svg{width:16px;height:16px;transition:transform 320ms var(--l-ease);}.ds-btn:hover svg{transform:translateX(2px);}.ds-btn-primary{background:var(--l-paper);color:var(--l-ink);box-shadow:0 10px 28px -14px oklch(68% 0.16 262 / 0.55);}.ds-btn-lg{height:52px;padding:0 22px;font-size:16px;}.ds-sq{display:inline-flex;gap:3px;}.ds-sq i{width:5px;height:5px;border-radius:1.5px;background:currentColor;animation:ds-p 1s ease-in-out infinite;}.ds-sq i:nth-child(2){animation-delay:160ms}.ds-sq i:nth-child(3){animation-delay:320ms}@keyframes ds-p{50%{opacity:.4}}@media (prefers-reduced-motion:reduce){.ds-sq i{animation:none}}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Ink well with a hairline; Recall blue ring on focus, rose on error.",
+      "html": "<label class=\"ds-field\"><span>Email</span><input class=\"ds-input\" placeholder=\"you@company.com\"></label>",
+      "css": ".ds-field{--l-ink:oklch(13.5% 0.004 260);--l-ink-2:oklch(16.5% 0.004 260);--l-ink-3:oklch(20% 0.005 260);--l-line:oklch(24% 0.005 260);--l-line-2:oklch(30% 0.006 260);--l-paper:oklch(98% 0.001 260);--l-mute:oklch(74% 0.008 260);--l-dim:oklch(63% 0.008 260);--l-blue:oklch(68% 0.16 262);--l-emerald:oklch(76% 0.16 160);--l-rose:oklch(69% 0.19 18);--l-amber:oklch(83% 0.15 78);--l-ease:cubic-bezier(0.16,1,0.3,1);font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'ss01','cv11';display:flex;flex-direction:column;gap:8px;color:var(--l-paper);font-size:14px;font-weight:500;}.ds-input{font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'ss01','cv11';height:52px;width:100%;padding:0 16px;border:0;border-radius:12px;background:oklch(100% 0 0 / 0.035);box-shadow:inset 0 0 0 1px var(--l-line-2);color:var(--l-paper);font-size:16px;caret-color:var(--l-blue);outline:none;transition:box-shadow 180ms var(--l-ease),background-color 180ms var(--l-ease);}.ds-input::placeholder{color:var(--l-dim);}.ds-input:hover{box-shadow:inset 0 0 0 1px oklch(38% 0.006 260);}.ds-input:focus-visible{background:oklch(100% 0 0 / 0.05);box-shadow:inset 0 0 0 1px var(--l-blue),0 0 0 4px oklch(68% 0.16 262 / 0.18);}.ds-input[aria-invalid=true]{box-shadow:inset 0 0 0 1px var(--l-rose),0 0 0 4px oklch(69% 0.19 18 / 0.14);}"
+    },
+    {
+      "name": "Semantic Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Classification only: decision, task, risk, question.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip\" data-kind=\"decision\">Decision</span><span class=\"ds-chip\" data-kind=\"task\">Task</span><span class=\"ds-chip\" data-kind=\"risk\">Risk</span><span class=\"ds-chip\" data-kind=\"question\">Open question</span></div>",
+      "css": ".ds-chips{--l-ink:oklch(13.5% 0.004 260);--l-ink-2:oklch(16.5% 0.004 260);--l-ink-3:oklch(20% 0.005 260);--l-line:oklch(24% 0.005 260);--l-line-2:oklch(30% 0.006 260);--l-paper:oklch(98% 0.001 260);--l-mute:oklch(74% 0.008 260);--l-dim:oklch(63% 0.008 260);--l-blue:oklch(68% 0.16 262);--l-emerald:oklch(76% 0.16 160);--l-rose:oklch(69% 0.19 18);--l-amber:oklch(83% 0.15 78);--l-ease:cubic-bezier(0.16,1,0.3,1);font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'ss01','cv11';display:flex;flex-wrap:wrap;gap:8px;}.ds-chip[data-kind=decision]{--k:var(--l-emerald)}.ds-chip[data-kind=task]{--k:var(--l-blue)}.ds-chip[data-kind=risk]{--k:var(--l-rose)}.ds-chip[data-kind=question]{--k:var(--l-amber)}.ds-chip{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px;border-radius:6px;font-size:13px;font-weight:600;letter-spacing:0.01em;white-space:nowrap;color:var(--k,var(--l-mute));background:color-mix(in oklch,var(--k,var(--l-mute)) 14%,transparent);}.ds-chip::before{content:'';width:5px;height:5px;border-radius:1.5px;background:currentColor;}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Hairline card on ink-2 with a deep, soft offset shadow.",
+      "html": "<div class=\"ds-card\"><h3>Recall Pro</h3><p>For professionals with back-to-back calls.</p><div class=\"ds-price\">$19<span>/mo</span></div></div>",
+      "css": ".ds-card{--l-ink:oklch(13.5% 0.004 260);--l-ink-2:oklch(16.5% 0.004 260);--l-ink-3:oklch(20% 0.005 260);--l-line:oklch(24% 0.005 260);--l-line-2:oklch(30% 0.006 260);--l-paper:oklch(98% 0.001 260);--l-mute:oklch(74% 0.008 260);--l-dim:oklch(63% 0.008 260);--l-blue:oklch(68% 0.16 262);--l-emerald:oklch(76% 0.16 160);--l-rose:oklch(69% 0.19 18);--l-amber:oklch(83% 0.15 78);--l-ease:cubic-bezier(0.16,1,0.3,1);font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'ss01','cv11';max-width:320px;padding:28px;border-radius:20px;background:var(--l-ink-2);box-shadow:inset 0 0 0 1px var(--l-line),0 1px 0 oklch(100% 0 0 / 0.04) inset,0 24px 48px -28px oklch(0% 0 0 / 0.7);color:var(--l-paper);}.ds-card h3{margin:0;font-size:20px;font-weight:600;letter-spacing:-0.02em;}.ds-card p{margin:8px 0 20px;font-size:15px;line-height:1.5;color:var(--l-mute);}.ds-price{font-size:3.5rem;font-weight:600;line-height:1;letter-spacing:-0.04em;font-variant-numeric:tabular-nums;}.ds-price span{font-size:15px;font-weight:400;letter-spacing:0;color:var(--l-mute);margin-left:6px;}"
+    },
+    {
+      "name": "Highlighted Plan Card",
+      "kind": "card",
+      "refersTo": "card-raised",
+      "description": "Raised card on ink-3, ringed in Recall blue at 45%, float shadow.",
+      "html": "<div class=\"ds-card-raised\"><h3>Recall Teams</h3><p>Shared memory for the whole team.</p></div>",
+      "css": ".ds-card-raised{--l-ink:oklch(13.5% 0.004 260);--l-ink-2:oklch(16.5% 0.004 260);--l-ink-3:oklch(20% 0.005 260);--l-line:oklch(24% 0.005 260);--l-line-2:oklch(30% 0.006 260);--l-paper:oklch(98% 0.001 260);--l-mute:oklch(74% 0.008 260);--l-dim:oklch(63% 0.008 260);--l-blue:oklch(68% 0.16 262);--l-emerald:oklch(76% 0.16 160);--l-rose:oklch(69% 0.19 18);--l-amber:oklch(83% 0.15 78);--l-ease:cubic-bezier(0.16,1,0.3,1);font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'ss01','cv11';max-width:320px;padding:28px;border-radius:20px;background:var(--l-ink-3);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--l-blue) 45%,transparent),0 1px 0 oklch(100% 0 0 / 0.05) inset,0 40px 90px -40px oklch(0% 0 0 / 0.85);color:var(--l-paper);}.ds-card-raised h3{margin:0;font-size:20px;font-weight:600;letter-spacing:-0.02em;}.ds-card-raised p{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--l-mute);}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Fixed bar: wordmark left, links centred, Sign in and paper Start free right.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-mark\" href=\"#\"><b>R</b>Recall</a><ul><li><a href=\"#\">How it works</a></li><li><a href=\"#\">Search</a></li><li><a href=\"#\">Security</a></li><li><a href=\"#\">Pricing</a></li></ul><div><a class=\"ds-nav-quiet\" href=\"#\">Sign in</a><a class=\"ds-nav-cta\" href=\"#\">Start free</a></div></nav>",
+      "css": ".ds-nav{--l-ink:oklch(13.5% 0.004 260);--l-ink-2:oklch(16.5% 0.004 260);--l-ink-3:oklch(20% 0.005 260);--l-line:oklch(24% 0.005 260);--l-line-2:oklch(30% 0.006 260);--l-paper:oklch(98% 0.001 260);--l-mute:oklch(74% 0.008 260);--l-dim:oklch(63% 0.008 260);--l-blue:oklch(68% 0.16 262);--l-emerald:oklch(76% 0.16 160);--l-rose:oklch(69% 0.19 18);--l-amber:oklch(83% 0.15 78);--l-ease:cubic-bezier(0.16,1,0.3,1);font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-feature-settings:'ss01','cv11';background-color:oklch(13.5% 0.004 260);background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect x='4' y='4' width='20' height='20' rx='4' fill='white' fill-opacity='0.016'/%3E%3C/svg%3E\");background-size:28px 28px;background-position:50% 0;display:flex;align-items:center;justify-content:space-between;gap:16px;height:72px;padding:0 32px;color:var(--l-paper);}.ds-mark{display:flex;align-items:center;gap:8px;color:var(--l-paper);text-decoration:none;font-weight:600;font-size:16px;}.ds-mark b{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--l-paper);color:var(--l-ink);font-size:13px;}.ds-nav ul{display:flex;gap:4px;list-style:none;margin:0;padding:0;}.ds-nav ul a,.ds-nav-quiet{display:block;padding:8px 12px;border-radius:4px;color:var(--l-mute);text-decoration:none;font-size:14px;font-weight:500;transition:color 180ms var(--l-ease);}.ds-nav ul a:hover,.ds-nav-quiet:hover{color:var(--l-paper);}.ds-nav a:focus-visible{outline:2px solid var(--l-blue);outline-offset:3px;}.ds-nav div{display:flex;align-items:center;gap:8px;}.ds-nav-cta{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:10px;background:var(--l-paper);color:var(--l-ink);text-decoration:none;font-size:14px;font-weight:500;box-shadow:0 10px 28px -14px oklch(68% 0.16 262 / 0.55);}.ds-nav-cta:hover{background:#fff;}"
+    },
+    {
+      "name": "Pixel Light Ground",
+      "kind": "custom",
+      "refersTo": "recall-blue-deep",
+      "description": "The square-field ground with a static slice of Recall blue light seen only through grid squares (a still approximation of a rise pool; the shipped pools grade the horizon.avif frame on canvas).",
+      "html": "<div class=\"ds-pool\"><div class=\"ds-pool-light\"></div></div>",
+      "css": ".ds-pool{position:relative;isolation:isolate;height:220px;border-radius:20px;overflow:hidden;background-color:oklch(13.5% 0.004 260);background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect x='4' y='4' width='20' height='20' rx='4' fill='white' fill-opacity='0.016'/%3E%3C/svg%3E\");background-size:28px 28px;background-position:50% 0;}.ds-pool-light{position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 90% at 50% 100%,oklch(92% 0.06 262) 0%,oklch(68% 0.16 262) 30%,oklch(45% 0.17 262) 60%,transparent 85%);-webkit-mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect x='4' y='4' width='20' height='20' rx='4' fill='white'/%3E%3C/svg%3E\") 50% 0/28px 28px;mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect x='4' y='4' width='20' height='20' rx='4' fill='white'/%3E%3C/svg%3E\") 50% 0/28px 28px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Light Through the Grid",
+    "overview": "Recall's public world is a near-black ink ground carrying a quiet field of small rounded squares, and a single light: a horizon frame graded grey to Recall blue to deep blue, seen only through those squares. Everything else is restrained. White Inter sets tight, large and calm; surfaces are hairline cards; colour appears only when it means something. The light is the brand. It opens the hero, lifts the real product screenshot out of the horizon, pools beside proof, and rises from the bottom of a page to close it.\n\nThe world refuses the category default for dark SaaS: a flat dark page with a soft radial glow and blue pill buttons. There is no glow that is not made of squares, no pill, no serif, and no decorative colour. Density is generous: one idea per section, a big headline with at most one supporting line, then the evidence.\n\n**Scope.** This system governs the public pages only: `/` (landing), `/plans`, `/login`, all switched on by `data-public` on the route-group layout (`(marketing)` and `(auth)`), which imports `views/public/public.css`. The authenticated app (`/app/*`) keeps its own token system in `web/src/styles/tokens/*.css` (light and dark); never apply `--l-*` tokens, the square ground or pixel light inside the app, and never pull app tokens (`text-muted-foreground`, `bg-card`, `text-caption`) into public surfaces. `/onboarding` is the intended next surface to inherit this world.",
+    "keyCharacteristics": [
+      "Near-black ink ground with a 20px rounded-square field on a 28px pitch, centred columns, document-anchored rows.",
+      "One brand light: the horizon frame graded to Recall blue, visible only through grid squares.",
+      "Inter only; display up to 6rem at -0.04em, second display line in grey.",
+      "Colour is semantic: emerald decision, blue task/action, rose risk/recording, amber question.",
+      "Small, deliberate radii (6 / 10 / 12 / 20px); no pills anywhere.",
+      "Expo-out motion, one authored entrance, breath and shimmer at rest, static and complete under reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The One Light Rule",
+        "body": "Recall blue is the only light in the world, and it is only ever seen through grid squares. No soft radial glows, gradient blobs or coloured backgrounds stand in for it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaning-Only Rule",
+        "body": "Emerald, blue, rose and amber each mean one thing (decision, task/action, risk/recording, question). Never use them for decoration, variety or section theming; if nothing is being classified, the surface is ink, line and paper.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Face Rule",
+        "body": "Inter only. No serif accents, no display face, no mono for decoration.",
+        "section": "typography"
+      },
+      {
+        "name": "The Grey Second Line Rule",
+        "body": "A two-line display headline states the claim in paper and lands its second half in grey; that step is the hierarchy.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Kicker Rule",
+        "body": "No eyebrow or kicker labels above headlines, no small uppercase tracked labels. A section opens with its headline.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline-Not-Border Rule",
+        "body": "Containers are outlined with inset box-shadow hairlines (`line`, `line-2`), never with CSS borders that shift layout; dividers inside cards use a 1px `line` top border.",
+        "section": "elevation"
+      },
+      {
+        "name": "The No-Pill Rule",
+        "body": "Nothing is fully rounded: no pill buttons, pill chips or round avatars in the public chrome. The founder dislikes pills and the world is made of squares.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** put every new public surface under a `data-public` layout and build it from `--l-*` tokens, `l-btn`, `l-input`, `l-chip`, `l-card` / `l-card-raised` and the shared section-title / section-lead styles.",
+      "**Do** keep the component classes in `@layer components` so Tailwind utilities on the same element (sizes, widths, radii) win.",
+      "**Do** seat any light or lit square on the shared grid (20px square, 28px pitch, 4px corner, centred columns, document rows).",
+      "**Do** give every pool's host `isolate`, and rely on the root's `overflow-x: clip` rather than clipping pools by hand.",
+      "**Do** use the expo-out easing `cubic-bezier(0.16, 1, 0.3, 1)` and animate only transform, opacity and blur.",
+      "**Do** render static, complete content under reduced motion: no entrance, no breath, no shimmer, all copy visible.",
+      "**Do** use the real product screenshot as hero proof."
+    ],
+    "donts": [
+      "**Don't** use pill shapes for buttons, chips or fields; stay on the 6 / 10 / 12 / 20px ladder.",
+      "**Don't** add eyebrow or kicker labels, or small uppercase tracked labels, above headlines.",
+      "**Don't** add a serif or any second typeface.",
+      "**Don't** use semantic colours decoratively, or add a soft radial glow, gradient blob or blue background in place of pixel light.",
+      "**Don't** author a second entrance, cursor trails or sound; the world has one entrance.",
+      "**Don't** apply the public tokens, ground or light inside the authenticated app, or app tokens inside public pages.",
+      "**Don't** fabricate testimonials, customer logos or metrics to fill space."
+    ]
+  }
+}

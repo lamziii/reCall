@@ -11,22 +11,21 @@ const POINTS = [
   { icon: Database, title: 'You own it', body: 'Export or delete everything, anytime.' },
 ]
 
+/** A spec sheet rather than a wall of cards: two columns of hairline rows. */
 export function SecuritySection() {
   return (
-    <SectionShell
-      id="security"
-      align="center"
-      eyebrow="Trust"
-      title="Your memory, kept private."
-      description="Security you can hand to your CISO."
-    >
-      <Stagger className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-3" amount={0.2}>
+    <SectionShell id="security" title="Your memory, kept private." description="Security you can hand to your CISO.">
+      <Stagger className="grid gap-x-16 border-t border-[var(--l-line)] md:grid-cols-2" amount={0.2}>
         {POINTS.map((p) => (
           <RevealItem key={p.title}>
-            <div className="flex h-full flex-col gap-3 bg-bg p-7 text-left">
-              <p.icon className="size-5 text-accent" strokeWidth={1.5} aria-hidden />
-              <h3 className="text-title font-semibold text-foreground">{p.title}</h3>
-              <p className="text-small text-muted-foreground">{p.body}</p>
+            <div className="flex items-start gap-4 border-b border-[var(--l-line)] py-6">
+              <span className="flex size-10 flex-none items-center justify-center rounded-[var(--l-r-btn)] bg-[var(--l-ink-3)] text-[var(--l-paper)] shadow-[inset_0_0_0_1px_var(--l-line-2)]">
+                <p.icon className="size-[18px]" strokeWidth={1.6} aria-hidden />
+              </span>
+              <div className="flex min-w-0 flex-col gap-1 pt-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+                <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[var(--l-paper)]">{p.title}</h3>
+                <p className="text-[15.5px] text-[var(--l-mute)] sm:text-right">{p.body}</p>
+              </div>
             </div>
           </RevealItem>
         ))}

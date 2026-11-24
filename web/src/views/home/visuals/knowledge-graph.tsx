@@ -37,12 +37,24 @@ const EDGES: [string, string][] = [
   ['m1', 'marcus'],
 ]
 
-const TYPE_STYLE: Record<NodeType, { dot: string; ring: string; r: number }> = {
-  project: { dot: 'var(--color-accent-500)', ring: 'var(--color-accent-400)', r: 9 },
-  meeting: { dot: 'var(--color-neutral-300)', ring: 'var(--color-neutral-500)', r: 6 },
-  person: { dot: 'var(--color-neutral-400)', ring: 'var(--color-neutral-600)', r: 6 },
-  decision: { dot: 'var(--color-green-500)', ring: 'var(--color-green-400)', r: 6 },
+/** Decision = emerald (its semantic colour); projects, meetings and people stay neutral. */
+export const GRAPH_COLORS: Record<NodeType, string> = {
+  project: 'var(--l-paper)',
+  meeting: 'oklch(80% 0.006 260)',
+  person: 'var(--l-soft)',
+  decision: 'var(--l-emerald)',
 }
+
+/** A small pool of pixel light under the remembered thing: a 5×5 patch of squares, brightest at its heart. */
+const POOL = Array.from({ length: 25 }, (_, i) => {
+  const dx = (i % 5) - 2
+  const dy = Math.floor(i / 5) - 2
+  const d = Math.hypot(dx, dy)
+  return { dx, dy, a: Math.max(0, 1 - d / 3.1) }
+}).filter((s) => s.a > 0.05 && (s.dx !== 0 || s.dy !== 0))
+
+/** Nodes are squares of the page's grid: the project is the biggest, everything else one size. */
+const SIZE: Record<NodeType, number> = { project: 18, meeting: 11, person: 11, decision: 11 }
 
 const byId = (id: string) => NODES.find((n) => n.id === id)!
 
@@ -55,7 +67,7 @@ export function KnowledgeGraph() {
       role="img"
       aria-label="Knowledge graph: a Pricing project linked to the meetings, people, and decisions that shaped it."
     >
-      <g stroke="var(--color-border-strong)" strokeWidth={1}>
+      <g stroke="var(--l-line-2)" strokeWidth={1.25}>
         {EDGES.map(([a, b], i) => {
           const from = byId(a)
           const to = byId(b)
@@ -76,7 +88,8 @@ export function KnowledgeGraph() {
       </g>
 
       {NODES.map((n, i) => {
-        const s = TYPE_STYLE[n.type]
+        const s = SIZE[n.type]
+        const color = GRAPH_COLORS[n.type]
         const isCenter = n.type === 'project'
         return (
           <motion.g
@@ -87,18 +100,33 @@ export function KnowledgeGraph() {
             transition={{ duration: 0.5, delay: 0.2 + i * 0.06, ease: [0.16, 1, 0.3, 1] }}
             style={{ transformOrigin: `${n.x}px ${n.y}px` }}
           >
-            {isCenter && (
-              <circle cx={n.x} cy={n.y} r={22} fill="var(--color-accent-500)" opacity={0.12} />
+            {isCenter &&
+              POOL.map((p) => (
+                <rect
+                  key={`${p.dx}:${p.dy}`}
+                  x={n.x + p.dx * 17 - 5}
+                  y={n.y + p.dy * 17 - 5}
+                  width={10}
+                  height={10}
+                  rx={2.5}
+                  fill="rgb(118,164,250)"
+                  opacity={(p.a * 0.55).toFixed(2)}
+                />
+              ))}
+            <rect x={n.x - s / 2 - 4} y={n.y - s / 2 - 4} width={s + 8} height={s + 8} rx={isCenter ? 6 : 4.5} fill="var(--l-ink-2)" />
+            {/* Meetings are hollow squares, so they never read as the (solid) project or people. */}
+            {n.type === 'meeting' ? (
+              <rect x={n.x - s / 2 + 0.875} y={n.y - s / 2 + 0.875} width={s - 1.75} height={s - 1.75} rx={2.5} fill="none" stroke={color} strokeWidth={1.75} />
+            ) : (
+              <rect x={n.x - s / 2} y={n.y - s / 2} width={s} height={s} rx={isCenter ? 4.5 : 3} fill={color} />
             )}
-            <circle cx={n.x} cy={n.y} r={s.r + 3} fill="var(--color-bg)" />
-            <circle cx={n.x} cy={n.y} r={s.r} fill={s.dot} stroke={s.ring} strokeWidth={1} />
             <text
               x={n.x}
-              y={n.y + s.r + 15}
+              y={n.y + s / 2 + 18}
               textAnchor="middle"
-              fontSize={isCenter ? 13 : 11}
+              fontSize={isCenter ? 14 : 13}
               fontWeight={isCenter ? 600 : 500}
-              fill={isCenter ? 'var(--color-foreground)' : 'var(--color-muted-foreground)'}
+              fill={isCenter ? 'var(--l-paper)' : 'var(--l-mute)'}
               fontFamily="var(--font-sans)"
             >
               {n.label}
