@@ -9,6 +9,7 @@ export type ActiveSessionStatus =
   | 'idle' // nothing recording
   | 'preparing' // Start pressed: requesting mic + creating the session doc
   | 'recording' // mic live, MediaRecorder running
+  | 'paused' // MediaRecorder paused; timer stopped; notes still editable
   | 'stopping' // End pressed: finalizing the MediaRecorder
   | 'uploading' // persisting the audio blob (IndexedDB today)
   | 'processing' // handing off to the review/transcription pipeline
@@ -19,7 +20,8 @@ export type ActiveSessionStatus =
 const TRANSITIONS: Record<ActiveSessionStatus, ActiveSessionStatus[]> = {
   idle: ['preparing'],
   preparing: ['recording', 'failed', 'idle'],
-  recording: ['stopping', 'failed'],
+  recording: ['paused', 'stopping', 'failed'],
+  paused: ['recording', 'stopping', 'failed'],
   stopping: ['uploading', 'failed'],
   uploading: ['processing', 'failed'],
   processing: ['completed', 'failed'],
@@ -33,7 +35,12 @@ export function canTransition(from: ActiveSessionStatus, to: ActiveSessionStatus
 
 /** True while the mic is (or is about to be) live — used to guard nav/unload and double-starts. */
 export function isSessionActive(status: ActiveSessionStatus): boolean {
-  return status === 'preparing' || status === 'recording' || status === 'stopping' || status === 'uploading'
+  return status === 'preparing' || status === 'recording' || status === 'paused' || status === 'stopping' || status === 'uploading'
+}
+
+/** True while notes can be written into the live session (recording or paused). */
+export function isSessionWritable(status: ActiveSessionStatus): boolean {
+  return status === 'recording' || status === 'paused'
 }
 
 /** Metadata captured on the session-setup screen before Start. */

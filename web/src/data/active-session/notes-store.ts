@@ -13,7 +13,7 @@
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore'
 import { getDb } from '@/lib/firebase/firestore'
 import type { NoteMark } from './types'
-import type { NotesDoc } from './notes-doc'
+import { notesForAi, type NotesDoc } from './notes-doc'
 
 export interface SessionNotePayload {
   /** Plain-text derivative (for BW-compat / AI / search). */
@@ -30,6 +30,9 @@ export interface SessionNotePayload {
 export async function saveSessionNote(sessionId: string, note: SessionNotePayload): Promise<void> {
   const value = {
     content: note.content,
+    // What the AI reads (review / enhance / Recall AI): the same notes with meeting times and tags,
+    // "[12:34] Decision: …", so they line up with the transcript. `content` stays clean for display.
+    ai_text: notesForAi(note.doc),
     doc: note.doc,
     format: 'tiptap' as const,
     marks: note.marks,

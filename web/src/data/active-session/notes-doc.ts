@@ -84,14 +84,90 @@ export function structuredNotesToPlainText(doc: NotesDoc | null | undefined): st
   return doc.content.map((n) => serializeBlock(n)).filter((s) => s !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
+/**
+ * Same as structuredNotesToPlainText, plus each block's meeting time ("[12:34] ") where the block
+ * was written during a recording. This is what the AI review / enhance / Recall AI receive, so they
+ * can line the user's notes up with the transcript. Stored `content` stays timestamp-free.
+ */
+export function notesForAi(doc: NotesDoc | null | undefined): string {
+  withStamps = true
+  try {
+    return structuredNotesToPlainText(doc)
+  } finally {
+    withStamps = false
+  }
+}
+
+// ---- meeting note tags + timestamps -------------------------------------------------------------
+
+/** What a note is about. Tagged notes render with a coloured chip and reach the AI as high signal. */
+export type NoteTag = 'decision' | 'task' | 'question' | 'important'
+export const NOTE_TAGS: NoteTag[] = ['decision', 'task', 'question', 'important']
+export const NOTE_TAG_LABEL: Record<NoteTag, string> = {
+  decision: 'Decision',
+  task: 'Action item',
+  question: 'Question',
+  important: 'Important',
+}
+
+export function isNoteTag(v: unknown): v is NoteTag {
+  return typeof v === 'string' && (NOTE_TAGS as string[]).includes(v)
+}
+
+/** "12:34" / "1:02:03" from elapsed seconds. */
+export function formatStamp(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = String(s % 60).padStart(2, '0')
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`
+}
+
+let withStamps = false
+
+/** "[12:34] Decision: " — the stamp only while serializing for the AI, the tag always. */
+function metaPrefix(node: PMNode | undefined, skipTag: NoteTag | null = null): string {
+  if (!node) return ''
+  const ts = node.attrs?.ts
+  const tag = node.attrs?.tag
+  const stamp = withStamps && typeof ts === 'number' ? `[${formatStamp(ts)}] ` : ''
+  const label = isNoteTag(tag) && tag !== skipTag ? `${NOTE_TAG_LABEL[tag]}: ` : ''
+  return stamp + label
+}
+
+/**
+ * Appends a quick-capture entry to the end of the notes. A task becomes a to-do (joining a to-do list
+ * that already ends the notes); everything else is a paragraph. A trailing empty paragraph is
+ * replaced rather than left as a gap. Pure: returns a new doc.
+ */
+export function appendEntry(doc: NotesDoc, entry: { text: string; tag: NoteTag | null; ts: number | null }): NotesDoc {
+  const content = [...(doc.content ?? [])]
+  const last = content[content.length - 1]
+  if (last && last.type === 'paragraph' && !inlineText(last).trim() && !last.attrs?.tag) content.pop()
+
+  const textNode = entry.text ? [{ type: 'text', text: entry.text }] : undefined
+  if (entry.tag === 'task') {
+    const item: PMNode = { type: 'taskItem', attrs: { checked: false, ts: entry.ts, tag: 'task' }, content: [{ type: 'paragraph', content: textNode }] }
+    const tail = content[content.length - 1]
+    if (tail && tail.type === 'taskList') {
+      content[content.length - 1] = { ...tail, content: [...(tail.content ?? []), item] }
+    } else {
+      content.push({ type: 'taskList', content: [item] })
+    }
+  } else {
+    content.push({ type: 'paragraph', attrs: { ts: entry.ts, tag: entry.tag }, content: textNode })
+  }
+  return { type: 'doc', content }
+}
+
 function serializeBlock(node: PMNode, depth = 0): string {
   const pad = '  '.repeat(depth)
   switch (node.type) {
     case 'paragraph':
-      return pad + inlineText(node)
+      return pad + metaPrefix(node) + inlineText(node)
     case 'heading': {
       const level = Number(node.attrs?.level ?? 1)
-      return `${pad}${'#'.repeat(Math.min(Math.max(level, 1), 6))} ${inlineText(node)}`
+      return `${pad}${'#'.repeat(Math.min(Math.max(level, 1), 6))} ${metaPrefix(node)}${inlineText(node)}`
     }
     case 'bulletList':
       return (node.content ?? []).map((li) => serializeListItem(li, depth, '-')).join('\n')
@@ -159,7 +235,7 @@ function serializeListItem(li: PMNode, depth: number, marker: string): string {
   const pad = '  '.repeat(depth)
   const blocks = li.content ?? []
   const first = blocks[0]
-  const head = `${pad}${marker} ${inlineText(first)}`
+  const head = `${pad}${marker} ${metaPrefix(li)}${inlineText(first)}`
   const nested = blocks.slice(1).map((b) => serializeBlock(b, depth + 1)).filter(Boolean)
   return [head, ...nested].join('\n')
 }
@@ -168,7 +244,8 @@ function serializeTaskItem(li: PMNode, depth: number): string {
   const pad = '  '.repeat(depth)
   const checked = li.attrs?.checked === true
   const blocks = li.content ?? []
-  const head = `${pad}[${checked ? 'x' : ' '}] ${inlineText(blocks[0])}`
+  // A to-do already reads as an action item, so its "task" tag isn't repeated as a label.
+  const head = `${pad}[${checked ? 'x' : ' '}] ${metaPrefix(li, 'task')}${inlineText(blocks[0])}`
   const nested = blocks.slice(1).map((b) => serializeBlock(b, depth + 1)).filter(Boolean)
   return [head, ...nested].join('\n')
 }

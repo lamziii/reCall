@@ -6,6 +6,9 @@ import {
   isNotesDoc,
   docIsEmpty,
   EMPTY_DOC,
+  appendEntry,
+  notesForAi,
+  formatStamp,
   type NotesDoc,
 } from './notes-doc'
 
@@ -164,5 +167,36 @@ describe('structuredNotesToPlainText — advanced blocks (AI extraction)', () =>
   it('serializes a callout with its icon + inner text', () => {
     const doc: NotesDoc = { type: 'doc', content: [{ type: 'callout', attrs: { icon: '💡' }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Important' }] }] }] }
     expect(structuredNotesToPlainText(doc)).toBe('💡 Important')
+  })
+})
+
+describe('meeting note tags + timestamps', () => {
+  it('appendEntry replaces a trailing empty paragraph with a tagged, timestamped paragraph', () => {
+    const doc = appendEntry(EMPTY_DOC, { text: 'Launch moves to Sept 18', tag: 'decision', ts: 65 })
+    expect(doc.content).toHaveLength(1)
+    expect(doc.content[0]).toMatchObject({ type: 'paragraph', attrs: { ts: 65, tag: 'decision' } })
+    expect(structuredNotesToPlainText(doc)).toBe('Decision: Launch moves to Sept 18')
+    expect(notesForAi(doc)).toBe('[1:05] Decision: Launch moves to Sept 18')
+  })
+
+  it('appendEntry groups consecutive action items into one to-do list', () => {
+    let doc = appendEntry(EMPTY_DOC, { text: 'Update the release plan', tag: 'task', ts: 10 })
+    doc = appendEntry(doc, { text: 'Check pricing with legal', tag: 'task', ts: 20 })
+    expect(doc.content).toHaveLength(1)
+    expect(doc.content[0]?.type).toBe('taskList')
+    expect(doc.content[0]?.content).toHaveLength(2)
+    expect(notesForAi(doc)).toBe('[ ] [0:10] Update the release plan\n[ ] [0:20] Check pricing with legal')
+  })
+
+  it('keeps untagged plain notes and stored text free of timestamps', () => {
+    const doc = appendEntry(EMPTY_DOC, { text: 'Sarah is joining late', tag: null, ts: 3700 })
+    expect(structuredNotesToPlainText(doc)).toBe('Sarah is joining late')
+    expect(notesForAi(doc)).toBe('[1:01:40] Sarah is joining late')
+  })
+
+  it('formats stamps', () => {
+    expect(formatStamp(0)).toBe('0:00')
+    expect(formatStamp(605)).toBe('10:05')
+    expect(formatStamp(3661)).toBe('1:01:01')
   })
 })

@@ -26,6 +26,7 @@ import { formatDueLabel } from '@/data/home/format'
 import { useWorkspace } from '@/data/live/workspace-context'
 import type { CandidateTask } from '@/data/live/review'
 import type { SessionSpeaker, TranscriptSegment } from '@/data/live/types'
+import { SEEK_EVENT } from '@/components/recording/blocks/note-meta'
 
 const PROCESSING_STAGES = [
   'Saving session',
@@ -181,6 +182,31 @@ export function LiveSessionReviewPage() {
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState<string | null>(null)
   const [promoting, setPromoting] = useState<Set<number>>(new Set())
+
+  // A clicked note/enhanced-note time ("12:34") jumps the recording there: switch to the Transcript
+  // tab (where the player lives), then seek and play once the audio element is mounted.
+  const audioRef = useRef<HTMLAudioElement>(null)
+  useEffect(() => {
+    const onSeek = (e: Event) => {
+      const seconds = Number((e as CustomEvent<{ seconds?: number }>).detail?.seconds)
+      if (!Number.isFinite(seconds)) return
+      setTab('transcript')
+      let tries = 0
+      const seek = () => {
+        const audio = audioRef.current
+        if (!audio) {
+          if (tries++ < 20) requestAnimationFrame(seek)
+          return
+        }
+        audio.currentTime = Math.max(0, seconds - 2) // a beat of lead-in
+        audio.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        void audio.play().catch(() => {})
+      }
+      requestAnimationFrame(seek)
+    }
+    window.addEventListener(SEEK_EVENT, onSeek)
+    return () => window.removeEventListener(SEEK_EVENT, onSeek)
+  }, [])
 
   // Editable local copy of the speaker mapping, seeded from the session doc.
   const [speakers, setSpeakers] = useState<SessionSpeaker[]>([])
@@ -477,7 +503,7 @@ export function LiveSessionReviewPage() {
               <div className="flex flex-col gap-2">
                 <Caption className="text-subtle-foreground">Recording</Caption>
                 {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-                <audio controls src={audioUrl} className="w-full max-w-xl" />
+                <audio ref={audioRef} controls src={audioUrl} className="w-full max-w-xl" />
               </div>
             )}
 
@@ -529,9 +555,17 @@ export function LiveSessionReviewPage() {
           {/* Notes: the user's OWN notebook from the live meeting — same canonical user_notes field,
               still editable. Distinct from the AI-generated review above. */}
           <TabPanel value="notes" className="py-6">
-            <SessionNotesTab sessionId={sessionId!} workspaceId={workspaceId} userNotes={session.user_notes} />
+            <SessionNotesTab sessionId={sessionId!} workspaceId={workspaceId} userNotes={session.user_notes} enhancedNotes={session.enhanced_notes} />
           </TabPanel>
         </Tabs>
+      )}
+
+      {/* Until the review tabs exist (transcribing, processing, failed, not generated yet), your
+          notes are still here — they matter most exactly when the audio side has a problem. */}
+      {(transcriptionInProgress || transcriptionFailed || isProcessing || !review) && (
+        <section aria-label="Your notes" className="mt-4 border-t border-border-subtle pt-8">
+          <SessionNotesTab sessionId={sessionId!} workspaceId={workspaceId} userNotes={session.user_notes} enhancedNotes={session.enhanced_notes} />
+        </section>
       )}
     </PageContainer>
   )

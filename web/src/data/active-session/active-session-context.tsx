@@ -4,15 +4,15 @@
  * ActiveSessionProvider — the ONE canonical source of truth for an in-progress recording.
  *
  * Mounted in app/app/layout.tsx (above the routed pages), so navigating between /app/* routes does
- * NOT unmount it: the mic, timer, notes, and lifecycle all survive. It owns the recording pipeline by
- * reusing the proven useAudioRecorder (getUserMedia + MediaRecorder + AnalyserNode); this provider
- * only unmounts when the user leaves /app entirely (sign out / hard refresh) — which the browser
- * would tear the stream down for anyway (handled honestly, not faked).
+ * NOT unmount it: the mic, timer, notes, live transcript, and lifecycle all survive. It owns the
+ * recording pipeline by reusing the proven useAudioRecorder (getUserMedia + MediaRecorder +
+ * AnalyserNode); this provider only unmounts when the user leaves /app entirely (sign out / hard
+ * refresh) — which the browser would tear the stream down for anyway (handled honestly, not faked).
  *
- * Rerender discipline (brief requirement): high-frequency amplitude data never lives here — the
- * waveform reads the AnalyserNode directly via rAF. Context carries only low-frequency state
- * (status, 1 Hz elapsed, save indicator). Notes CONTENT is not in context either (that would rerender
- * on every keystroke); the notebook holds it locally and pushes it in via updateNotes().
+ * Rerender discipline: high-frequency amplitude data never lives here — the waveform reads the
+ * AnalyserNode directly via rAF. Context carries only low-frequency state (status, 1 Hz elapsed, save
+ * indicator). Notes CONTENT and the live transcript are external stores (subscribe/get) so typing or
+ * a stream of speech results never rerenders the shell.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
@@ -25,16 +25,26 @@ import { createSession } from '@/data/live/live-store'
 import { putLocalAudio } from '@/data/live/local-audio'
 import { putLocalNote, deleteLocalNote } from './local-notes'
 import { saveSessionNote } from './notes-store'
-import { EMPTY_DOC, structuredNotesToPlainText, type NotesDoc } from './notes-doc'
-import { canTransition, isSessionActive, type ActiveSessionSetup, type ActiveSessionStatus, type NoteMark } from './types'
+import { EMPTY_DOC, appendEntry, structuredNotesToPlainText, type NoteTag, type NotesDoc } from './notes-doc'
+import { createLiveTranscript, loadLiveLang, type LiveTranscriptController } from './live-transcript'
+import { canTransition, isSessionActive, isSessionWritable, type ActiveSessionSetup, type ActiveSessionStatus, type NoteMark } from './types'
 
 const LOCAL_DEBOUNCE_MS = 350
 const FIRESTORE_DEBOUNCE_MS = 2200
+const LIVE_PREF_KEY = 'recall:live-transcript'
 
 interface NotesSnapshot {
   doc: NotesDoc
   plainText: string
   marks: NoteMark[]
+}
+
+function loadLivePref(): boolean {
+  try {
+    return window.localStorage.getItem(LIVE_PREF_KEY) !== 'off'
+  } catch {
+    return true
+  }
 }
 
 export interface ActiveSessionContextValue {
@@ -48,20 +58,36 @@ export interface ActiveSessionContextValue {
   /** Low-frequency: the AnalyserNode reference (changes once per session). Amplitude read via rAF. */
   analyser: AnalyserNode | null
   isActive: boolean
+  /** Recording or paused — notes, entries and marks can be written. */
+  isWritable: boolean
+  isPaused: boolean
   start: (setup: ActiveSessionSetup) => Promise<void>
   end: () => Promise<void>
   cancel: () => Promise<void>
+  pause: () => void
+  resume: () => void
+  /** Renames the live session (local + the session doc). */
+  rename: (title: string) => void
+  /** Current meeting time in seconds — read by editors to timestamp what you write. */
+  getElapsed: () => number
   /** Editor pushed an edit: replace the canonical doc + derived plain text (marks are preserved). */
   updateNotes: (doc: NotesDoc, plainText: string) => void
   getNotes: () => NotesSnapshot
   flushNotes: () => Promise<void>
-  /** External-store API so every notes surface (record page / dock / PiP) stays in sync without
+  /** External-store API so every notes surface (record page / notepad / PiP) stays in sync without
    *  rerendering the shell. getNotesDoc returns a referentially-stable doc snapshot. */
   subscribeNotes: (cb: () => void) => () => void
   getNotesContent: () => string
   getNotesDoc: () => NotesDoc
-  /** Flags the current elapsed second as important. Appends a 'moment' mark; no typing required. */
+  /** Quick capture: appends a timestamped (and optionally tagged) entry to the notes. `at` overrides
+   *  the time (e.g. when the phrase was said, for a line added from the live transcript). */
+  addEntry: (text: string, tag: NoteTag | null, at?: number) => void
+  /** Flags the current second as important (a 'moment' mark). */
   markMoment: () => void
+  /** Live transcript store (browser speech recognition; a preview, not the record). */
+  transcript: LiveTranscriptController
+  liveTranscriptEnabled: boolean
+  setLiveTranscriptEnabled: (on: boolean) => void
 }
 
 const ActiveSessionContext = createContext<ActiveSessionContextValue | null>(null)
@@ -84,6 +110,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
   const [title, setTitle] = useState('')
   const [noteSaveState, setNoteSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [liveTranscriptEnabled, setLiveEnabledState] = useState(loadLivePref)
 
   // Notes canonical value (not React state — avoids per-keystroke rerenders of every consumer).
   // Subscribers (the notebook instances) are notified so main window + PiP companion stay in sync.
@@ -93,6 +120,14 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
   const cloudTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const sessionIdRef = useRef<string | null>(null)
   const statusRef = useRef<ActiveSessionStatus>('idle')
+  const elapsedRef = useRef(0)
+  const liveLangRef = useRef('en')
+  elapsedRef.current = recorder.elapsedSeconds
+
+  const getElapsed = useCallback(() => elapsedRef.current, [])
+  const transcriptRef = useRef<LiveTranscriptController | null>(null)
+  if (!transcriptRef.current) transcriptRef.current = createLiveTranscript(getElapsed)
+  const transcript = transcriptRef.current
 
   const authorId = user?.id ?? 'unknown'
 
@@ -179,22 +214,38 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
     [notifyNotes, scheduleSave],
   )
 
+  const addEntry = useCallback(
+    (text: string, tag: NoteTag | null, at?: number) => {
+      if (!isSessionWritable(statusRef.current)) return
+      const trimmed = text.trim()
+      if (!trimmed && !tag) return
+      const clean = trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+      const cur = notesRef.current
+      // An "Important" entry is itself the marked moment (with words), so no separate bare mark.
+      const doc = appendEntry(cur.doc, { text: clean, tag, ts: typeof at === 'number' ? at : elapsedRef.current })
+      notesRef.current = { doc, plainText: structuredNotesToPlainText(doc), marks: cur.marks }
+      notifyNotes()
+      scheduleSave()
+    },
+    [notifyNotes, scheduleSave],
+  )
+
   const markMoment = useCallback(() => {
-    if (statusRef.current !== 'recording') return
+    if (!isSessionWritable(statusRef.current)) return
     const cur = notesRef.current
     notesRef.current = {
       ...cur,
-      marks: [...cur.marks, { timestamp_seconds: recorder.elapsedSeconds, kind: 'moment', created_at_ms: Date.now() }],
+      marks: [...cur.marks, { timestamp_seconds: elapsedRef.current, kind: 'moment', created_at_ms: Date.now() }],
     }
     notifyNotes()
     scheduleSave()
-  }, [notifyNotes, scheduleSave, recorder.elapsedSeconds])
+  }, [notifyNotes, scheduleSave])
 
   const getNotes = useCallback((): NotesSnapshot => notesRef.current, [])
 
   // Flush on the events the brief calls out — NOT only beforeunload.
   useEffect(() => {
-    if (!isSessionActive(statusRef.current) && status !== 'recording') return
+    if (!isSessionActive(status)) return
     const onHide = () => {
       if (document.visibilityState === 'hidden') void flushNotes()
     }
@@ -218,7 +269,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
 
   // Warn before a hard refresh/close while recording (can't preserve a live MediaRecorder — honest).
   useEffect(() => {
-    if (status !== 'recording') return
+    if (!isSessionWritable(status)) return
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       void writeLocal() // best-effort; do not rely on this alone
       e.preventDefault()
@@ -228,15 +279,43 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [status, writeLocal])
 
+  // ---- live transcript -----------------------------------------------------
+  const setLiveTranscriptEnabled = useCallback(
+    (on: boolean) => {
+      setLiveEnabledState(on)
+      try {
+        window.localStorage.setItem(LIVE_PREF_KEY, on ? 'on' : 'off')
+      } catch {
+        /* storage unavailable */
+      }
+      if (on && statusRef.current === 'recording') transcript.start(transcript.getSnapshot().lang || liveLangRef.current)
+      if (!on) transcript.stop()
+    },
+    [transcript],
+  )
+
   // ---- lifecycle -----------------------------------------------------------
   const start = useCallback(
     async (setup: ActiveSessionSetup) => {
+      // A failed start can be retried: reset it to idle first.
+      if (statusRef.current === 'failed') {
+        statusRef.current = 'idle'
+        setStatus('idle')
+      }
       if (statusRef.current !== 'idle') return // guard double-start
       setErrorMessage(null)
       if (!move('preparing')) return
       setTitle(setup.title || 'Untitled session')
 
-      // Create the ONE persistent session doc up front so notes can attach immediately.
+      // Ask for the microphone FIRST: if it's denied or missing, no empty session is left behind.
+      const ok = await recorder.start()
+      if (!ok) {
+        setErrorMessage(recorder.errorMessage ?? 'Microphone unavailable.')
+        move('failed')
+        return
+      }
+
+      // Then create the ONE persistent session doc, so notes can attach immediately.
       let newId: string
       try {
         newId = await createSession({
@@ -253,6 +332,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
           durationSeconds: 0,
         })
       } catch {
+        await recorder.stop().catch(() => {}) // release the mic; nothing was saved
         setErrorMessage('Could not create the session. Please try again.')
         move('failed')
         return
@@ -263,17 +343,36 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
       notesRef.current = { doc: EMPTY_DOC, plainText: '', marks: [] }
       notifyNotes()
       setNoteSaveState('idle')
-
-      const ok = await recorder.start()
-      if (!ok) {
-        setErrorMessage(recorder.errorMessage ?? 'Microphone unavailable.')
-        move('failed')
-        return
-      }
+      transcript.reset()
       move('recording')
+      liveLangRef.current = loadLiveLang(setup.expectedLanguages)
+      if (loadLivePref()) transcript.start(liveLangRef.current)
     },
-    [authorId, workspaceId, recorder, move],
+    [authorId, workspaceId, recorder, move, notifyNotes, transcript],
   )
+
+  const pause = useCallback(() => {
+    if (!move('paused')) return
+    recorder.pause()
+    transcript.stop()
+    void flushNotes()
+  }, [move, recorder, transcript, flushNotes])
+
+  const resume = useCallback(() => {
+    if (!move('recording')) return
+    recorder.resume()
+    if (loadLivePref()) transcript.start(transcript.getSnapshot().lang || liveLangRef.current)
+  }, [move, recorder, transcript])
+
+  const rename = useCallback((next: string) => {
+    const clean = next.trim()
+    const sid = sessionIdRef.current
+    if (!clean || !sid) return
+    setTitle(clean)
+    void updateDoc(doc(getDb(), 'sessions', sid), { title: clean, updated_at: serverTimestamp() }).catch(() => {
+      /* the title still shows locally; the review page keeps the original */
+    })
+  }, [])
 
   const finalize = useCallback(
     async (durationSeconds: number, hasAudio: boolean) => {
@@ -298,12 +397,14 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
     setNoteSaveState('idle')
     notesRef.current = { doc: EMPTY_DOC, plainText: '', marks: [] }
     notifyNotes()
-  }, [notifyNotes])
+    transcript.reset()
+  }, [notifyNotes, transcript])
 
   const end = useCallback(async () => {
-    if (statusRef.current !== 'recording') return // guard double-end / invalid state
+    if (!isSessionWritable(statusRef.current)) return // guard double-end / invalid state
     const sid = sessionIdRef.current
     move('stopping')
+    transcript.stop()
     const result = await recorder.stop()
 
     move('uploading')
@@ -324,7 +425,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
     const target = sid ? `/app/sessions/${sid}` : '/app/sessions'
     resetToIdle() // clears the global dock; the review page owns the flow from here
     router.push(target)
-  }, [recorder, flushNotes, finalize, resetToIdle, router, move])
+  }, [recorder, flushNotes, finalize, resetToIdle, router, move, transcript])
 
   const cancel = useCallback(async () => {
     // Discard: stop the mic, keep the (empty) session doc, drop local notes.
@@ -345,18 +446,28 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
       noteSaveState,
       analyser: recorder.analyserNode,
       isActive: isSessionActive(status),
+      isWritable: isSessionWritable(status),
+      isPaused: status === 'paused',
       start,
       end,
       cancel,
+      pause,
+      resume,
+      rename,
+      getElapsed,
       updateNotes,
       getNotes,
       flushNotes,
       subscribeNotes,
       getNotesContent,
       getNotesDoc,
+      addEntry,
       markMoment,
+      transcript,
+      liveTranscriptEnabled,
+      setLiveTranscriptEnabled,
     }),
-    [status, sessionId, title, recorder.elapsedSeconds, recorder.deviceLabel, recorder.analyserNode, errorMessage, noteSaveState, start, end, cancel, updateNotes, getNotes, flushNotes, subscribeNotes, getNotesContent, getNotesDoc, markMoment],
+    [status, sessionId, title, recorder.elapsedSeconds, recorder.deviceLabel, recorder.analyserNode, errorMessage, noteSaveState, start, end, cancel, pause, resume, rename, getElapsed, updateNotes, getNotes, flushNotes, subscribeNotes, getNotesContent, getNotesDoc, addEntry, markMoment, transcript, liveTranscriptEnabled, setLiveTranscriptEnabled],
   )
 
   return <ActiveSessionContext.Provider value={value}>{children}</ActiveSessionContext.Provider>

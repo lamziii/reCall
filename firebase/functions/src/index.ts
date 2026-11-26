@@ -5,3 +5,4 @@ export { transcribeSession } from "./transcribeSession";
 export { benchmarkTranscription } from "./benchmarkTranscription";
 export { recallAiChat } from "./recallAiChat";
 export { transcribeVoice } from "./transcribeVoice";
+export { enhanceNotes } from "./enhanceNotes";

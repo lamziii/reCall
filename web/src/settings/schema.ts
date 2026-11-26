@@ -11,6 +11,7 @@ import {
   AI_RESPONSE_STYLE_OPTIONS,
   AVATAR_STYLE_OPTIONS,
   CITATION_STYLE_OPTIONS,
+  MODEL_TIER_OPTIONS,
   CODE_THEME_OPTIONS,
   DASHBOARD_LAYOUT_OPTIONS,
   DATE_FORMAT_OPTIONS,
@@ -170,6 +171,7 @@ export function sanitizePreferences(raw: unknown): RecallPreferences {
       taskDetection: pick(ai.taskDetection, TASK_DETECTION_OPTIONS, d.ai.taskDetection),
       timestampPrecision: pick(ai.timestampPrecision, TIMESTAMP_PRECISION_OPTIONS, d.ai.timestampPrecision),
       citationStyle: pick(ai.citationStyle, CITATION_STYLE_OPTIONS, d.ai.citationStyle),
+      modelTier: pick(ai.modelTier, MODEL_TIER_OPTIONS, d.ai.modelTier),
     },
     accessibility: {
       highContrast: bool(a11y.highContrast, d.accessibility.highContrast),

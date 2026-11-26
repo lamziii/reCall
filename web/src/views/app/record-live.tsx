@@ -26,6 +26,14 @@ const TYPE_OPTIONS = SESSION_TYPES.map((t) => ({ value: t, label: t }))
 
 type Step = 'info' | 'import'
 
+/** "Meeting · Tue 10:30" — the title a session gets when you just hit Start. */
+function defaultTitle(sessionType: string): string {
+  const now = new Date()
+  const day = now.toLocaleDateString(undefined, { weekday: 'short' })
+  const time = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  return `${sessionType === 'Other' ? 'Session' : sessionType} · ${day} ${time}`
+}
+
 export function LiveRecordSessionPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -64,7 +72,8 @@ export function LiveRecordSessionPage() {
     setError(null)
     saveExpectedLanguages(expectedLanguages)
     await session.start({
-      title: title.trim(),
+      // No title typed? Name it after the moment, so starting is one click and nothing is "Untitled".
+      title: title.trim() || defaultTitle(sessionType),
       sessionType,
       projectName: project.trim() || null,
       participants: parsedParticipants(),
@@ -117,17 +126,23 @@ export function LiveRecordSessionPage() {
           title="Recording couldn't start"
           description={session.errorMessage ?? 'Something went wrong. Please try again.'}
           onRetry={handleStartSession}
-          onBack={() => setStep('info')}
+          onBack={() => {
+            void session.cancel() // back to idle, so the start screen shows again
+            setStep('info')
+          }}
         />
       </PageContainer>
     )
   }
 
+  const titleField = (
+    <FormField label="Session title">
+      {(f) => <Input {...f} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Investor sync" />}
+    </FormField>
+  )
+
   const infoFields = (
     <div className="flex flex-col gap-4">
-      <FormField label="Session title">
-        {(f) => <Input {...f} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Investor sync" />}
-      </FormField>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField label="Session type">
           {(f) => <Select {...f} value={sessionType} onChange={(e) => setSessionType(e.target.value)} options={TYPE_OPTIONS} />}
@@ -178,6 +193,7 @@ export function LiveRecordSessionPage() {
         <PageHeader title="Import a transcript" description="Already have a transcript? Paste it and Recall will organize it into a review." />
         <div className="flex max-w-2xl flex-col gap-5">
           {error && <Small className="text-danger">{error}</Small>}
+          {titleField}
           {infoFields}
           <FormField label="Transcript">
             {(f) => (
@@ -197,7 +213,7 @@ export function LiveRecordSessionPage() {
     )
   }
 
-  // ---- Info / entry screen (default) ----
+  // ---- Info / entry screen (default): one click to start, details optional ----
   return (
     <PageContainer>
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-6 py-12">
@@ -206,10 +222,33 @@ export function LiveRecordSessionPage() {
             <Mic className="size-5" />
           </span>
           <H2>Start a new session</H2>
-          <Small className="text-muted-foreground">Set up your session, then start recording. Your notes stay with you as you move around Recall.</Small>
+          <Small className="text-muted-foreground">
+            Hit start and take notes as you go. A notepad you can drag anywhere follows you around Recall, with a live transcript.
+          </Small>
         </div>
 
-        {infoFields}
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void handleStartSession()
+          }}
+        >
+          <FormField label="Session title" optional>
+            {(f) => (
+              <Input {...f} autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`${defaultTitle(sessionType)} (leave blank to use this)`} />
+            )}
+          </FormField>
+          <button type="submit" hidden aria-hidden tabIndex={-1} />
+        </form>
+
+        <details className="group rounded-lg border border-border-subtle px-4 py-3 [&_summary::-webkit-details-marker]:hidden">
+          <summary className="focus-ring -mx-1 flex cursor-pointer list-none items-center justify-between rounded-md px-1 text-small font-medium text-foreground">
+            More details
+            <span className="text-caption font-normal text-subtle-foreground">type, project, people, languages</span>
+          </summary>
+          <div className="mt-4">{infoFields}</div>
+        </details>
 
         {overLimit && (
           <Alert
@@ -221,7 +260,7 @@ export function LiveRecordSessionPage() {
 
         <div className="flex flex-col gap-3">
           <Button leftIcon={<Mic />} onClick={handleStartSession} disabled={overLimit || session.status === 'preparing'} loading={session.status === 'preparing'} fullWidth className="h-[52px]">
-            Start Session
+            Start recording
           </Button>
           <div className="flex items-center justify-center gap-2 text-small text-muted-foreground">
             <span>Already have a transcript?</span>

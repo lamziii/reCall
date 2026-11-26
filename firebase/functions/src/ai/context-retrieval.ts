@@ -7,6 +7,7 @@
 // plus the focused entity's full detail. The signature (getAIContext) is stable so a semantic /
 // vector retriever can replace the body later without touching the callers.
 import type { Firestore } from "firebase-admin/firestore";
+import { sessionNotesText } from "./session-notes";
 
 export interface ContextEntity {
   type: "session" | "project" | "task" | "person" | "decision";
@@ -28,6 +29,7 @@ const MAX_SESSIONS = 12;
 const MAX_TASKS = 25;
 const MAX_PROJECTS = 10;
 const TRANSCRIPT_EXCERPT_CHARS = 6000;
+const NOTES_EXCERPT_CHARS = 4000;
 
 const PRIORITY_LABEL: Record<string, string> = { red: "high", amber: "normal", gray: "low" };
 const STATUS_LABEL: Record<string, string> = { todo: "To do", in_progress: "In progress", done: "Done" };
@@ -147,6 +149,11 @@ async function buildSessionDetail(db: Firestore, workspaceId: string, sessionId:
       out.push(`Risks:\n${review.risks.slice(0, 8).map((r: any) => `- ${r.risk}`).join("\n")}`);
     }
   }
+  // The notes people took in this meeting (timestamped/tagged) — what they themselves found worth
+  // writing down. Bounded like every other part of the context package.
+  const notes = sessionNotesText(s);
+  if (notes) out.push(`Notes taken during the meeting:\n${truncate(notes, NOTES_EXCERPT_CHARS)}`);
+
   // Only include a transcript excerpt when there's no review to summarize — keeps context small.
   if (!review?.executive_summary && typeof s.transcript === "string" && s.transcript.trim()) {
     out.push(`Transcript excerpt:\n${truncate(s.transcript, TRANSCRIPT_EXCERPT_CHARS)}`);

@@ -42,6 +42,8 @@ export async function streamRecallAiChat({ messages, workspaceId, context, signa
         // User-visible answer style (Settings → AI). Grounding/security are enforced server-side and
         // are NOT influenced by these — only tone/length and whether citations are shown.
         preferences: { responseStyle: getRuntimePreferences().ai.responseStyle, citationStyle: getRuntimePreferences().ai.citationStyle },
+        // Which AI tier answers (Settings → AI). The server maps the name to a model; unknown → Focus.
+        tier: getRuntimePreferences().ai.modelTier,
       }),
       signal,
     })

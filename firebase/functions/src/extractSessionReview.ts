@@ -7,6 +7,8 @@ import { generateSessionReview } from "./generateSessionReview";
 import { isAiConfigured } from "./aiEnvironment";
 import { syncSessionTasks } from "./sessionArtifacts";
 import { buildLabeledTranscript } from "./transcription/labeled-transcript";
+import { parseTier } from "./ai/model-tiers";
+import { sessionNotesText } from "./ai/session-notes";
 import type { SessionSpeaker, TranscriptSegment } from "./transcription/types";
 
 // The Anthropic key is read server-side from process.env (firebase/functions/.env locally, or
@@ -84,7 +86,8 @@ export const extractSessionReview = onRequest(async (req, res) => {
     return;
   }
 
-  const { session_id, transcript, segments, speakers } = req.body ?? {};
+  const { session_id, transcript, segments, speakers, tier: rawTier } = req.body ?? {};
+  const tier = parseTier(rawTier);
   if (typeof session_id !== "string" || !session_id) {
     sendError(res, 400, "Request body must include session_id.");
     return;
@@ -169,7 +172,8 @@ export const extractSessionReview = onRequest(async (req, res) => {
 
   let review;
   try {
-    review = await generateSessionReview(analysisTranscript);
+    // Everyone's notes for this session go in as high-signal context (see generateSessionReview).
+    review = await generateSessionReview(analysisTranscript, { tier, notes: sessionNotesText(sessionSnap.data()) });
   } catch (err) {
     logger.error("extractSessionReview: generation failed", {
       session_id,

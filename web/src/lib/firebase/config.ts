@@ -27,6 +27,7 @@ const env: Record<string, string | undefined> = {
   VITE_FIREBASE_TRANSCRIBE_VOICE_URL: process.env.NEXT_PUBLIC_FIREBASE_TRANSCRIBE_VOICE_URL,
   VITE_FIREBASE_RECALL_AI_URL: process.env.NEXT_PUBLIC_FIREBASE_RECALL_AI_URL,
   VITE_FIREBASE_BENCHMARK_URL: process.env.NEXT_PUBLIC_FIREBASE_BENCHMARK_URL,
+  VITE_FIREBASE_ENHANCE_NOTES_URL: process.env.NEXT_PUBLIC_FIREBASE_ENHANCE_NOTES_URL,
   VITE_RECALL_DEMO: process.env.NEXT_PUBLIC_RECALL_DEMO,
 }
 
@@ -87,6 +88,13 @@ export const recallAiChatUrl =
   (useEmulators
     ? `http://${emulatorConfig.host}:${emulatorConfig.functions}/${firebaseConfig.projectId}/${functionsRegion}/recallAiChat`
     : `https://${functionsRegion}-${firebaseConfig.projectId}.cloudfunctions.net/recallAiChat`)
+
+/** URL of the enhanceNotes Cloud Function (rough meeting notes → finished notes). Same rule. */
+export const enhanceNotesUrl =
+  env.VITE_FIREBASE_ENHANCE_NOTES_URL ??
+  (useEmulators
+    ? `http://${emulatorConfig.host}:${emulatorConfig.functions}/${firebaseConfig.projectId}/${functionsRegion}/enhanceNotes`
+    : `https://${functionsRegion}-${firebaseConfig.projectId}.cloudfunctions.net/enhanceNotes`)
 
 /** URL of the benchmarkTranscription Cloud Function (internal provider comparison tool). Same rule. */
 export const benchmarkTranscriptionUrl =

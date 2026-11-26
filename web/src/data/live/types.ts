@@ -88,6 +88,8 @@ export interface LiveSessionDoc {
    *  companion), keyed by author id. ONE source of truth — also read/edited by the completed
    *  session's Notes tab. See data/active-session/notes-store.ts (saveSessionNote). */
   user_notes?: Record<string, SessionUserNoteDoc>
+  /** "Enhance notes" results per author (written server-side by the enhanceNotes function). */
+  enhanced_notes?: Record<string, EnhancedNotesDoc>
   created_by?: string
   /** Storage object path of the uploaded recording, e.g. workspaces/{ws}/recordings/{id}.webm */
   recording_url?: string | null
@@ -148,4 +150,17 @@ export interface LiveTaskDoc {
   source_session_title?: string | null
   created_at?: Timestamp | null
   updated_at?: Timestamp | null
+}
+
+/** One author's enhanced notes: their rough notes filled in from the transcript (enhanceNotes). */
+export interface EnhancedNotesDoc {
+  summary: string
+  sections: {
+    heading: string
+    items: { text: string; origin: 'user' | 'ai'; kind: 'note' | 'decision' | 'task' | 'question'; ts: number | null }[]
+  }[]
+  tier: string
+  tier_label: string
+  model: string
+  created_at?: Timestamp | null
 }

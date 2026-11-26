@@ -25,7 +25,7 @@ import { TableHeader } from '@tiptap/extension-table-header'
 import { TableCell } from '@tiptap/extension-table-cell'
 import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight'
 import { createLowlight, common } from 'lowlight'
-import { Heading1, Heading2, Heading3, List, ListOrdered, ListTodo, Quote, Minus, Table as TableIcon, Code, Type, Image as ImageIcon, Film, Music, Paperclip, BarChart3, PanelsTopLeft, Info, Link2, CalendarDays } from 'lucide-react'
+import { Heading1, Heading2, Heading3, List, ListOrdered, ListTodo, Quote, Minus, Table as TableIcon, Code, Type, Image as ImageIcon, Film, Music, Paperclip, BarChart3, PanelsTopLeft, Info, Link2, CalendarDays, GitBranch, CircleCheck, HelpCircle, Star } from 'lucide-react'
 import { structuredNotesToPlainText, EMPTY_DOC, type NotesDoc } from '@/data/active-session/notes-doc'
 import { CodeBlockView, CodeBlockChromeContext } from './code-block-view'
 import { TableControls } from './table-controls'
@@ -41,6 +41,7 @@ import { DateBlock, insertDate } from './blocks/date-block'
 import { BlockControls } from './blocks/block-controls'
 import { BlockSelectionHighlight } from './blocks/block-selection-decoration'
 import { SLASH_PREVIEWS } from './blocks/slash-previews'
+import { NoteMeta } from './blocks/note-meta'
 import { cn } from '@/lib/utils'
 
 /** Editor knobs driven by Notes preferences. Defaults preserve the original behavior everywhere the
@@ -109,7 +110,7 @@ interface SlashItem {
 }
 
 /** Ordered group headers for the slash menu — items render grouped in this order. */
-const SLASH_GROUP_ORDER = ['Basic', 'Lists', 'Insert', 'Media', 'Data', 'Link'] as const
+const SLASH_GROUP_ORDER = ['Meeting', 'Basic', 'Lists', 'Insert', 'Media', 'Data', 'Link'] as const
 
 // Our own key for the slash Suggestion plugin so we can read its live state (active/query/range).
 // This suggestion version fires a spurious onExit right after onStart (its built-in floating-ui
@@ -117,7 +118,15 @@ const SLASH_GROUP_ORDER = ['Basic', 'Lists', 'Insert', 'Media', 'Data', 'Link'] 
 const slashPluginKey = new PluginKey('slashCommand')
 
 function buildSlashItems(tableSize: number): SlashItem[] {
+  // Tag the current line, then keep typing (Mod+Shift+1..4 does the same without the menu).
+  const tag = (t: 'decision' | 'task' | 'question' | 'important') => (e: Editor, r: { from: number; to: number }) =>
+    void e.chain().focus().deleteRange(r).toggleNoteTag(t).run()
   return [
+    // MEETING
+    { title: 'Decision', group: 'Meeting', keywords: 'decision decided agreed', icon: <GitBranch />, shortcut: '⌘⇧1', run: tag('decision') },
+    { title: 'Action item', group: 'Meeting', keywords: 'action item task todo owner', icon: <CircleCheck />, shortcut: '⌘⇧2', run: tag('task') },
+    { title: 'Question', group: 'Meeting', keywords: 'question open ask unresolved', icon: <HelpCircle />, shortcut: '⌘⇧3', run: tag('question') },
+    { title: 'Important', group: 'Meeting', keywords: 'important key moment flag star', icon: <Star />, shortcut: '⌘⇧4', run: tag('important') },
     // BASIC
     { title: 'Text', group: 'Basic', keywords: 'text paragraph body', icon: <Type />, run: (e, r) => e.chain().focus().deleteRange(r).setParagraph().run() },
     { title: 'Heading 1', group: 'Basic', keywords: 'heading title h1 large', icon: <Heading1 />, shortcut: '#', run: (e, r) => e.chain().focus().deleteRange(r).setNode('heading', { level: 1 }).run() },
@@ -187,8 +196,12 @@ export interface RichNotesEditorProps {
   autofocus?: boolean
   placeholder?: string
   onBlur?: () => void
-  /** Cmd/Ctrl+Enter while editing → mark the current moment (session-level, not an editor command). */
+  /** Cmd/Ctrl+Enter while editing → tag the line Important and mark the moment (session-level). */
   onMarkMoment?: () => void
+  /** Live meeting clock. When given, blocks get the meeting time they were first written at. */
+  getElapsed?: () => number | null
+  /** Show the meeting time at the end of stamped lines (default true). */
+  showStamps?: boolean
   /** Notes-preference-driven editor knobs. Omitted → DEFAULT_NOTES_EDITOR_OPTIONS (original behavior). */
   options?: Partial<NotesEditorOptions>
   /** Where media uploads go (workspace/author/note). Omitted → media blocks render read-only/disabled. */
@@ -209,6 +222,8 @@ export function RichNotesEditor({
   placeholder = 'Write anything you want Recall to remember…',
   onBlur,
   onMarkMoment,
+  getElapsed,
+  showStamps = true,
   options,
   uploadTarget,
   openFullHref,
@@ -219,6 +234,11 @@ export function RichNotesEditor({
   uploadRef.current = uploadTarget
   const markRef = useRef(onMarkMoment)
   markRef.current = onMarkMoment
+  const elapsedRef = useRef(getElapsed)
+  elapsedRef.current = getElapsed
+  const showStampsRef = useRef(showStamps)
+  showStampsRef.current = showStamps
+  const editorRef = useRef<Editor | null>(null)
   const slashItemsRef = useRef<SlashItem[]>(buildSlashItems(opts.defaultTableSize))
   slashItemsRef.current = buildSlashItems(opts.defaultTableSize)
   const [menu, setMenu] = useState<MenuState | null>(null)
@@ -332,6 +352,7 @@ export function RichNotesEditor({
       Tab,
       DateBlock,
       BlockSelectionHighlight,
+      NoteMeta.configure({ getElapsed: () => elapsedRef.current?.() ?? null, showStamps: () => showStampsRef.current }),
       Placeholder.configure({ placeholder }),
       ...(opts.slashCommands ? [slash] : []),
     ],
@@ -353,9 +374,12 @@ export function RichNotesEditor({
         ),
       },
       handleKeyDown: (_view, event) => {
-        if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && markRef.current) {
+        if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key === 'Enter') {
           event.preventDefault()
-          markRef.current()
+          // Tag the line Important (it becomes the marked moment, with words). Only where a line
+          // can't carry a tag (inside a table, say) fall back to a bare moment mark.
+          const tagged = editorRef.current?.commands.toggleNoteTag('important')
+          if (!tagged) markRef.current?.()
           return true
         }
         return false
@@ -398,6 +422,7 @@ export function RichNotesEditor({
     },
     onBlur: () => onBlur?.(),
   })
+  editorRef.current = editor
 
   // Apply display prefs live (text size / line height / code theme / spellcheck) by patching the
   // ProseMirror DOM directly, so a settings change reflects without remounting the editor.

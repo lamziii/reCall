@@ -7,6 +7,8 @@ import { db } from "./admin";
 import { getAiEnvironment, isAiConfigured } from "./aiEnvironment";
 import { getAIContext, type ContextEntity } from "./ai/context-retrieval";
 import { buildSystemPrompt } from "./ai/system-prompt";
+import { MODEL_TIERS, parseTier, streamOnTier } from "./ai/model-tiers";
+import { allowanceFor, recordAiUsage } from "./ai/usage";
 
 // POST /recallAiChat  — the Recall AI assistant endpoint.
 //   headers: Authorization: Bearer <Firebase ID token>
@@ -31,10 +33,6 @@ const CORS_HEADERS = {
 const MAX_HISTORY_TURNS = 12;
 const MAX_MESSAGE_CHARS = 8000;
 
-// Included Recall AI questions per calendar month, per plan. Mirrors data/plans.ts (functions can't
-// import frontend code). Extra questions bought from the Usage page land in `bonus_ai_questions`.
-const AI_QUESTION_LIMITS: Record<string, number> = { pro: 100, teams: 200 };
-const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
 let cachedClient: Anthropic | null = null;
 function getClient(apiKey: string): Anthropic {
@@ -116,14 +114,16 @@ export const recallAiChat = onRequest({ timeoutSeconds: 120, memory: "512MiB" },
   }
 
   // Monthly question limit (plan + purchased top-ups). Enforced here, before we spend any tokens.
-  const ws = (wsSnap.data() ?? {}) as Record<string, any>;
-  const plan = ws.plan === "teams" ? "teams" : "pro";
-  const month = monthKey();
-  const limit = (AI_QUESTION_LIMITS[plan] ?? AI_QUESTION_LIMITS.pro) + (Number(ws.bonus_ai_questions) || 0);
-  const used = Number(ws.ai_usage?.[month]) || 0;
-  if (used >= limit) {
+  // Deeper tiers count as more than one question (MODEL_TIERS.questionWeight).
+  const tier = parseTier(body.tier);
+  const weight = MODEL_TIERS[tier].questionWeight;
+  const { limit, used, month } = allowanceFor((wsSnap.data() ?? {}) as Record<string, any>);
+  if (used + weight > limit) {
     res.status(402).json({
-      error: `You've used all ${limit} Recall AI questions for this month. Add more from Usage → Recall AI questions.`,
+      error:
+        used >= limit
+          ? `You've used all ${limit} Recall AI questions for this month. Add more from Usage → Recall AI questions.`
+          : `${MODEL_TIERS[tier].label} needs ${weight} questions and you have ${limit - used} left this month. Try Focus or Glimpse.`,
     });
     return;
   }
@@ -165,11 +165,11 @@ export const recallAiChat = onRequest({ timeoutSeconds: 120, memory: "512MiB" },
   // Send the source manifest first so the UI can render/link citations as text streams in.
   sendEvent(res, { type: "context", entities });
 
-  const { apiKey, model } = getAiEnvironment();
+  const { apiKey } = getAiEnvironment();
   const client = getClient(apiKey);
-  const stream = client.messages.stream({
-    model,
-    max_tokens: 2048,
+  // Adaptive thinking runs before the answer, so leave room beyond the visible reply.
+  const stream = streamOnTier(client, tier, {
+    max_tokens: 16000,
     system: buildSystemPrompt(contextText, answerStyle),
     messages: messages.map((m) => ({ role: m.role, content: m.content })),
   });
@@ -195,7 +195,7 @@ export const recallAiChat = onRequest({ timeoutSeconds: 120, memory: "512MiB" },
       sendEvent(res, { type: "error", code: "refusal", message: "Recall AI couldn't answer that one." });
     } else {
       // Count the question only when it was actually answered.
-      await workspaceRef.update({ [`ai_usage.${month}`]: FieldValue.increment(1), updated_at: FieldValue.serverTimestamp() }).catch(() => {});
+      await recordAiUsage(workspaceRef, month, weight);
       sendEvent(res, { type: "done" });
     }
   } catch (err) {

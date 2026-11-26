@@ -1,7 +1,8 @@
 import { ref, uploadBytesResumable } from 'firebase/storage'
 import { getFirebaseAuth } from './auth'
 import { getFirebaseStorage } from './storage'
-import { extractReviewUrl, transcribeUrl, transcribeVoiceUrl } from './config'
+import { enhanceNotesUrl, extractReviewUrl, transcribeUrl, transcribeVoiceUrl } from './config'
+import { getRuntimePreferences } from '@/settings/runtime'
 import type { SessionReviewDoc, SessionSpeaker, TranscriptSegment } from '@/data/live/types'
 
 export class ExtractReviewError extends Error {}
@@ -158,7 +159,8 @@ export async function requestSessionReview(
 
   const token = await user.getIdToken()
 
-  const payload: Record<string, unknown> = { session_id: sessionId, transcript }
+  // The review runs on the user's AI tier (Settings → AI); the server maps the name to a model.
+  const payload: Record<string, unknown> = { session_id: sessionId, transcript, tier: getRuntimePreferences().ai.modelTier }
   if (options.segments?.length) payload.segments = options.segments
   if (options.speakers?.length) payload.speakers = options.speakers
 
@@ -186,4 +188,65 @@ export async function requestSessionReview(
     )
   }
   return body.session_review
+}
+
+// ---- Enhance notes ------------------------------------------------------------------------------
+
+export interface EnhancedNoteItem {
+  text: string
+  /** "user" = the person's own point (cleaned up); "ai" = filled in from the transcript. */
+  origin: 'user' | 'ai'
+  kind: 'note' | 'decision' | 'task' | 'question'
+  /** Meeting time in seconds, when known. */
+  ts: number | null
+}
+
+export interface EnhancedNotes {
+  summary: string
+  sections: { heading: string; items: EnhancedNoteItem[] }[]
+  tier: string
+  tier_label: string
+  model: string
+}
+
+export class EnhanceNotesError extends Error {}
+
+/**
+ * Calls the enhanceNotes Cloud Function: the user's rough meeting notes, filled in from the transcript.
+ * The server also stores the result on sessions/{id}.enhanced_notes.{uid}, so live listeners update.
+ */
+export async function requestEnhancedNotes(sessionId: string, tier: string): Promise<EnhancedNotes> {
+  const user = getFirebaseAuth().currentUser
+  if (!user) throw new EnhanceNotesError('You need to be signed in to enhance notes.')
+  const token = await user.getIdToken()
+
+  let res: Response
+  try {
+    res = await fetch(enhanceNotesUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ session_id: sessionId, tier }),
+    })
+  } catch {
+    // A missing/undeployed function answers without CORS headers, which the browser also reports as
+    // a network failure — so only blame the connection when the browser says it's offline.
+    throw new EnhanceNotesError(
+      typeof navigator !== 'undefined' && !navigator.onLine
+        ? "You're offline. Reconnect and try again."
+        : 'Enhance notes is unavailable right now. Your notes are saved — please try again in a moment.',
+    )
+  }
+  let body: Partial<EnhancedNotes> & { error?: string } = {}
+  try {
+    body = await res.json()
+  } catch {
+    // fall through to status-based handling
+  }
+  if (res.status === 404 && !body.error) {
+    throw new EnhanceNotesError('Enhance notes isn’t available on the server yet — the enhanceNotes function needs to be deployed.')
+  }
+  if (!res.ok || !Array.isArray(body.sections)) {
+    throw new EnhanceNotesError(body.error || "Recall couldn't enhance these notes. Please try again.")
+  }
+  return body as EnhancedNotes
 }

@@ -248,12 +248,22 @@ export const CITATION_STYLE_OPTIONS = opts([
 ])
 export type CitationStyle = (typeof CITATION_STYLE_OPTIONS)[number]['value']
 
+/** Recall's AI tiers (see data/ai/model-tiers.ts; the server maps each to a model + effort). */
+export const MODEL_TIER_OPTIONS = opts([
+  { value: 'glimpse', label: 'Glimpse' },
+  { value: 'focus', label: 'Focus' },
+  { value: 'deep', label: 'Deep Recall' },
+])
+export type ModelTierPreference = (typeof MODEL_TIER_OPTIONS)[number]['value']
+
 export interface AiPreferences {
   responseStyle: AiResponseStyle
   summaryStyle: SummaryStyle
   taskDetection: TaskDetection
   timestampPrecision: TimestampPrecision
   citationStyle: CitationStyle
+  /** Which AI tier answers questions, writes reviews and enhances notes. */
+  modelTier: ModelTierPreference
 }
 
 /* ------------------------------------------------------------------ Accessibility */
