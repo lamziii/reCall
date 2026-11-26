@@ -123,7 +123,7 @@ export const recallAiChat = onRequest({ timeoutSeconds: 120, memory: "512MiB" },
       error:
         used >= limit
           ? `You've used all ${limit} Recall AI questions for this month. Add more from Usage → Recall AI questions.`
-          : `${MODEL_TIERS[tier].label} needs ${weight} questions and you have ${limit - used} left this month. Try Focus or Glimpse.`,
+          : `${MODEL_TIERS[tier].label} needs ${weight} questions and you have ${limit - used} left this month. Try Recall Vanta or Recall Apollo.`,
     });
     return;
   }

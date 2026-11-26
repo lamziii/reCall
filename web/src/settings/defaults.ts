@@ -77,7 +77,7 @@ export const DEFAULT_RECALL_PREFERENCES: RecallPreferences = {
     taskDetection: 'balanced',
     timestampPrecision: 'speaker-changes',
     citationStyle: 'relevant',
-    modelTier: 'focus',
+    modelTier: 'vanta',
   },
   accessibility: {
     highContrast: false,

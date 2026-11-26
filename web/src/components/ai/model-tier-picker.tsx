@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Picks one of Recall's AI tiers (Glimpse / Focus / Deep Recall). Two shapes:
+ * Picks one of Recall's AI models (Recall Apollo / Vanta / Nova). Two shapes:
  *  - 'cards'   — Settings → AI: all three side by side with what each is for.
  *  - 'compact' — a small select next to an AI action (Enhance notes, Recall AI composer).
  */
@@ -53,7 +53,7 @@ export function ModelTierPicker({
               selected ? 'border-border-accent bg-accent-muted' : 'border-border hover:bg-surface-hover',
             )}
           >
-            <span className="text-small font-semibold text-foreground">{t.name}</span>
+            <span className="text-small font-semibold text-foreground">{t.fullName}</span>
             <span className="-mt-0.5 text-caption text-subtle-foreground">{t.engine}</span>
             <span className="mt-1 text-caption leading-snug text-muted-foreground">{t.tagline}</span>
           </button>

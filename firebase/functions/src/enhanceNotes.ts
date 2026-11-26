@@ -13,7 +13,7 @@ import { allowanceFor, recordAiUsage } from "./ai/usage";
 // finished notes, by filling them in from the transcript. The user's own lines stay theirs (marked
 // origin "user"); what Recall adds is marked origin "ai", so the UI can show the two apart.
 //   headers: Authorization: Bearer <Firebase ID token>
-//   body:    { session_id, tier?: "glimpse" | "focus" | "deep" }
+//   body:    { session_id, tier?: "apollo" | "vanta" | "nova" }
 // Writes sessions/{id}.enhanced_notes.{uid} = { summary, sections, tier, model, created_at } and
 // returns the same JSON. Same auth + membership checks as extractSessionReview; counts against the
 // monthly Recall AI allowance at the tier's weight.
@@ -158,7 +158,7 @@ export const enhanceNotes = onRequest({ timeoutSeconds: 300, memory: "512MiB" },
   const allowance = allowanceFor(wsSnap.data() ?? {});
   const weight = MODEL_TIERS[tier].questionWeight;
   if (allowance.used + weight > allowance.limit) {
-    sendError(res, 402, `You've used this month's ${allowance.limit} Recall AI questions. Add more from Usage, or try Glimpse.`);
+    sendError(res, 402, `You've used this month's ${allowance.limit} Recall AI questions. Add more from Usage, or try Recall Apollo.`);
     return;
   }
 

@@ -250,9 +250,9 @@ export type CitationStyle = (typeof CITATION_STYLE_OPTIONS)[number]['value']
 
 /** Recall's AI tiers (see data/ai/model-tiers.ts; the server maps each to a model + effort). */
 export const MODEL_TIER_OPTIONS = opts([
-  { value: 'glimpse', label: 'Glimpse' },
-  { value: 'focus', label: 'Focus' },
-  { value: 'deep', label: 'Deep Recall' },
+  { value: 'apollo', label: 'Recall Apollo' },
+  { value: 'vanta', label: 'Recall Vanta' },
+  { value: 'nova', label: 'Recall Nova' },
 ])
 export type ModelTierPreference = (typeof MODEL_TIER_OPTIONS)[number]['value']
 

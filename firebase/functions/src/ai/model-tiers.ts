@@ -2,9 +2,9 @@
 // a tier NAME; the model, effort and safeguards are chosen here, server-side, so a client can never
 // ask for an arbitrary model. Mirrors web/src/data/ai/model-tiers.ts (labels only).
 //
-//   Glimpse      Claude Haiku 5.5   effort low     $0.10 / $0.50 per 1M tokens   fastest, cheapest
-//   Focus        Claude Sonnet 5.5  effort medium  $2 / $10                       the default
-//   Deep Recall  Claude Opus 5.5    effort high    $4 / $20                       hardest meetings
+//   Recall Apollo  Claude Haiku 5.5   effort low     $0.10 / $0.50 per 1M tokens   fastest, cheapest
+//   Recall Vanta   Claude Sonnet 5.5  effort medium  $2 / $10                       the default
+//   Recall Nova    Claude Opus 5.5    effort high    $4 / $20                       hardest meetings
 //
 // Thinking: all three run adaptive thinking (omitting `thinking` = adaptive on these models), with
 // depth set by `output_config.effort`. Opus 5.5 / Sonnet 5.5 reject `thinking: {type: "disabled"}`,
@@ -16,7 +16,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 
-export type ModelTier = "glimpse" | "focus" | "deep";
+export type ModelTier = "apollo" | "vanta" | "nova";
 export type Effort = "low" | "medium" | "high";
 
 export interface TierConfig {
@@ -30,12 +30,12 @@ export interface TierConfig {
 }
 
 export const MODEL_TIERS: Record<ModelTier, TierConfig> = {
-  glimpse: { label: "Glimpse", model: "claude-haiku-5-5", effort: "low", questionWeight: 1, fallbacks: false },
-  focus: { label: "Focus", model: "claude-sonnet-5-5", effort: "medium", questionWeight: 1, fallbacks: true },
-  deep: { label: "Deep Recall", model: "claude-opus-5-5", effort: "high", questionWeight: 2, fallbacks: true },
+  apollo: { label: "Recall Apollo", model: "claude-haiku-5-5", effort: "low", questionWeight: 1, fallbacks: false },
+  vanta: { label: "Recall Vanta", model: "claude-sonnet-5-5", effort: "medium", questionWeight: 1, fallbacks: true },
+  nova: { label: "Recall Nova", model: "claude-opus-5-5", effort: "high", questionWeight: 2, fallbacks: true },
 };
 
-export const DEFAULT_TIER: ModelTier = "focus";
+export const DEFAULT_TIER: ModelTier = "vanta";
 
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
