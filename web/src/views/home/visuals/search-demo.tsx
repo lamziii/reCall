@@ -3,17 +3,16 @@ import type { ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Search, HelpCircle } from 'lucide-react'
 import { MENTION_ICONS } from '@/components/recall/mention'
-import { DecisionStatus, type DecisionStatusValue } from '@/components/recall/decision-status'
-import { TaskStatus, type TaskStatusValue } from '@/components/recall/task-status'
-import { SessionStatus, type SessionStatusValue } from '@/components/recall/session-status'
-import { KeyboardShortcut } from '@/components/ui/keyboard-shortcut'
 import { cn } from '@/lib/utils'
+
+type Kind = 'decision' | 'task' | 'risk' | 'question' | 'neutral'
 
 type Row = {
   icon: ReactNode
+  kind: Kind
   title: string
   meta: string
-  trailing?: ReactNode
+  status?: { label: string; kind: Kind }
 }
 
 const icon = (type: keyof typeof MENTION_ICONS) => {
@@ -27,33 +26,35 @@ const QUERIES: { text: string; results: Row[] }[] = [
     results: [
       {
         icon: icon('decision'),
+        kind: 'decision',
         title: 'Redesign the pricing page — ship at $20, annual',
         meta: 'Pricing review · Aug 12',
-        trailing: <DecisionStatus status={'approved' as DecisionStatusValue} />,
+        status: { label: 'Approved', kind: 'decision' },
       },
-      { icon: icon('session'), title: 'Pricing review', meta: '42 min · 4 people', trailing: <SessionStatus status={'ready' as SessionStatusValue} /> },
-      { icon: icon('task'), title: 'Write pricing page copy', meta: 'Marcus · due Friday', trailing: <TaskStatus status={'todo' as TaskStatusValue} /> },
+      { icon: icon('session'), kind: 'neutral', title: 'Pricing review', meta: '42 min · 4 people', status: { label: 'Ready', kind: 'neutral' } },
+      { icon: icon('task'), kind: 'task', title: 'Write pricing page copy', meta: 'Marcus · due Friday', status: { label: 'To do', kind: 'task' } },
     ],
   },
   {
     text: "What's blocking launch?",
     results: [
-      { icon: <HelpCircle className="size-4" />, title: 'Legal sign-off on the new terms?', meta: 'Raised by Priya · unresolved' },
-      { icon: icon('task'), title: 'SSO for enterprise sign-in', meta: 'Marcus · launch blocker', trailing: <TaskStatus status={'blocked' as TaskStatusValue} /> },
+      { icon: <HelpCircle className="size-4" />, kind: 'question', title: 'Legal sign-off on the new terms?', meta: 'Raised by Priya · unresolved' },
+      { icon: icon('task'), kind: 'task', title: 'SSO for enterprise sign-in', meta: 'Marcus · launch blocker', status: { label: 'Blocked', kind: 'risk' } },
       {
         icon: icon('decision'),
+        kind: 'decision',
         title: 'Launch locked for the 14th',
         meta: 'Product sync · Sarah',
-        trailing: <DecisionStatus status={'approved' as DecisionStatusValue} />,
+        status: { label: 'Approved', kind: 'decision' },
       },
     ],
   },
   {
     text: 'Everything Priya owns',
     results: [
-      { icon: icon('person'), title: 'Priya Nair · Legal', meta: '6 meetings · 3 open items' },
-      { icon: icon('task'), title: 'Finalize updated terms of service', meta: 'due next week', trailing: <TaskStatus status={'in-progress' as TaskStatusValue} /> },
-      { icon: <HelpCircle className="size-4" />, title: 'Legal sign-off on the new terms?', meta: 'Pricing review · unresolved' },
+      { icon: icon('person'), kind: 'neutral', title: 'Priya Nair · Legal', meta: '6 meetings · 3 open items' },
+      { icon: icon('task'), kind: 'task', title: 'Finalize updated terms of service', meta: 'due next week', status: { label: 'In progress', kind: 'task' } },
+      { icon: <HelpCircle className="size-4" />, kind: 'question', title: 'Legal sign-off on the new terms?', meta: 'Pricing review · unresolved' },
     ],
   },
 ]
@@ -71,52 +72,60 @@ export function SearchDemo() {
   const query = QUERIES[active]
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-[0_28px_80px_-40px_rgba(0,0,0,0.7)]">
+    <div className="l-card-raised overflow-hidden text-left">
       {/* Command input — query text is keyed on `active` and remounts in lockstep with the results
           below, so the two never fall out of sync (no separate AnimatePresence to drift). */}
-      <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-3.5">
-        <Search className="size-4 shrink-0 text-subtle-foreground" strokeWidth={1.75} aria-hidden />
-        <div className="min-h-5 flex-1">
+      <div className="flex items-center gap-3 border-b border-[var(--l-line)] px-5 py-4">
+        <Search className="size-[18px] shrink-0 text-[var(--l-soft)]" strokeWidth={1.75} aria-hidden />
+        <div className="min-h-6 min-w-0 flex-1">
           <motion.span
             key={active}
             initial={reduce ? false : { opacity: 0, y: 3 }}
             animate={reduce ? false : { opacity: 1, y: 0 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="flex items-center text-body text-foreground"
+            className="flex items-center text-[16px] text-[var(--l-paper)]"
           >
-            {query.text}
-            {!reduce && <span className="ml-0.5 inline-block h-4 w-px animate-pulse bg-accent align-middle" />}
+            <span className="truncate">{query.text}</span>
+            {!reduce && <span aria-hidden className="ml-1 inline-block h-[18px] w-[3px] flex-none rounded-[1px] bg-[var(--l-blue)] motion-safe:animate-pulse" />}
           </motion.span>
         </div>
-        <KeyboardShortcut keys={['⌘', 'K']} />
+        <kbd className="hidden flex-none items-center gap-1 font-sans text-[13px] text-[var(--l-soft)] sm:flex">
+          <span className="flex h-6 min-w-6 items-center justify-center rounded-[6px] bg-[var(--l-ink-4)] px-1.5 shadow-[inset_0_0_0_1px_var(--l-line-2)]">⌘</span>
+          <span className="flex h-6 min-w-6 items-center justify-center rounded-[6px] bg-[var(--l-ink-4)] px-1.5 shadow-[inset_0_0_0_1px_var(--l-line-2)]">K</span>
+        </kbd>
       </div>
 
       {/* Results — remounts on the same `active` key as the query above. */}
-      <ul key={active} className="flex flex-col p-1.5">
+      <ul key={active} className="flex flex-col p-2">
         {query.results.map((r, i) => (
           <motion.li
             key={r.title}
             initial={reduce ? false : { opacity: 0, y: 6 }}
             animate={reduce ? false : { opacity: 1, y: 0 }}
             transition={{ duration: 0.34, delay: 0.04 + i * 0.06, ease: [0.16, 1, 0.3, 1] }}
-            className={cn(
-              'flex items-center gap-3 rounded-xl px-3 py-2.5 transition-fast',
-              i === 0 ? 'bg-surface-hover' : 'hover:bg-surface-hover',
-            )}
+            className={cn('flex items-center gap-3.5 rounded-[12px] px-3 py-3', i === 0 && 'bg-[oklch(100%_0_0/0.05)]')}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-subtle-foreground">
+            <span
+              data-kind={r.kind}
+              className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[color-mix(in_oklch,var(--k)_13%,transparent)] text-[var(--k)]"
+            >
               {r.icon}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-small font-medium text-foreground">{r.title}</p>
-              <p className="truncate text-caption text-subtle-foreground">{r.meta}</p>
+              <p className="truncate text-[15px] font-medium text-[var(--l-paper)]">{r.title}</p>
+              <p className="truncate text-[13.5px] text-[var(--l-soft)]">{r.meta}</p>
             </div>
-            {r.trailing && <div className="shrink-0">{r.trailing}</div>}
+            {r.status && (
+              <span data-kind={r.status.kind} className="hidden shrink-0 items-center gap-1.5 text-[13.5px] font-medium text-[var(--l-mute)] sm:inline-flex">
+                <span aria-hidden className="size-[7px] rounded-[2px] bg-[var(--k)]" />
+                {r.status.label}
+              </span>
+            )}
           </motion.li>
         ))}
       </ul>
 
-      <div className="flex items-center justify-center gap-1.5 border-t border-border-subtle py-3">
+      <div className="flex items-center justify-center gap-2 border-t border-[var(--l-line)] py-3">
         {QUERIES.map((q, i) => (
           <button
             key={q.text}
@@ -124,11 +133,15 @@ export function SearchDemo() {
             aria-label={`Show: ${q.text}`}
             aria-current={i === active}
             onClick={() => setActive(i)}
-            className={cn(
-              'focus-ring h-1.5 rounded-full transition-fast',
-              i === active ? 'w-5 bg-accent' : 'w-1.5 bg-border-strong hover:bg-subtle-foreground',
-            )}
-          />
+            className="group flex h-6 items-center px-1"
+          >
+            <span
+              className={cn(
+                'l-tr block h-[7px] rounded-[2px]',
+                i === active ? 'w-5 bg-[var(--l-blue)]' : 'w-[7px] bg-[var(--l-line-2)] group-hover:bg-[var(--l-soft)]',
+              )}
+            />
+          </button>
         ))}
       </div>
     </div>

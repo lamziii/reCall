@@ -32,20 +32,23 @@ function FaqItem({ q, a, index }: { q: string; a: string; index: number }) {
   const reduce = useReducedMotion()
   const id = `faq-${index}`
   return (
-    <div className="border-b border-border">
+    <div className="border-b border-[var(--l-line)]">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((v) => !v)}
-        className="focus-ring flex w-full items-center justify-between gap-4 rounded-md py-5 text-left"
+        className="group flex w-full items-center justify-between gap-6 rounded-md py-6 text-left"
       >
-        <span className="text-body font-medium text-foreground">{q}</span>
-        <Plus
-          className={cn('size-4 shrink-0 text-subtle-foreground transition-transform duration-300', open && 'rotate-45')}
-          strokeWidth={1.5}
-          aria-hidden
-        />
+        <span className="l-tr text-[17px] font-medium tracking-[-0.01em] text-[var(--l-paper)] group-hover:text-white">{q}</span>
+        <span
+          className={cn(
+            'l-tr flex size-8 flex-none items-center justify-center rounded-[8px] text-[var(--l-soft)] shadow-[inset_0_0_0_1px_var(--l-line-2)] group-hover:text-[var(--l-paper)]',
+            open && 'bg-[oklch(100%_0_0/0.06)] text-[var(--l-paper)]',
+          )}
+        >
+          <Plus className={cn('size-4 transition-transform duration-300', open && 'rotate-45')} strokeWidth={1.75} aria-hidden />
+        </span>
       </button>
       <AnimatePresence initial={false}>
         {open && (
@@ -57,7 +60,7 @@ function FaqItem({ q, a, index }: { q: string; a: string; index: number }) {
             transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
             className="overflow-hidden"
           >
-            <p className="max-w-[60ch] pb-5 pr-8 text-body text-muted-foreground">{a}</p>
+            <p className="max-w-[62ch] pb-6 pr-12 text-[16px] leading-[1.65] text-[var(--l-mute)]">{a}</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -67,8 +70,8 @@ function FaqItem({ q, a, index }: { q: string; a: string; index: number }) {
 
 export function FaqSection() {
   return (
-    <SectionShell id="faq" eyebrow="FAQ" title="Questions, answered." width="content" align="center">
-      <div className="border-t border-border text-left">
+    <SectionShell id="faq" title="Questions, answered." width="content" align="center">
+      <div className="border-t border-[var(--l-line)] text-left">
         {FAQS.map((item, i) => (
           <FaqItem key={item.q} q={item.q} a={item.a} index={i} />
         ))}

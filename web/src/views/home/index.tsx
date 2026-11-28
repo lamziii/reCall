@@ -16,7 +16,7 @@ export function HomePage() {
   useScrollToHash()
 
   return (
-    <div className="min-h-dvh bg-bg">
+    <div className="min-h-dvh">
       <VisuallyHidden as="a" href="#main-content" focusable>
         Skip to content
       </VisuallyHidden>

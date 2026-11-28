@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useNavigate } from '@/lib/router-compat'
+import { Link } from '@/lib/router-compat'
 import { Menu } from 'lucide-react'
 import { Wordmark } from '@/components/branding/logo'
-import { Button, IconButton } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
 import { Avatar } from '@/components/data-display/avatar'
 import { APP_BASE } from '@/app/shell/nav-config'
 import { useAuth } from '@/lib/auth/auth-context'
 import { cn } from '@/lib/utils'
+import { PublicButton } from '@/views/public/ui'
 
 const LINKS = [
   { label: 'How it works', href: '/#how' },
@@ -31,7 +31,6 @@ function NavLink({ href, className, children }: { href: string; className?: stri
 }
 
 export function Navigation() {
-  const navigate = useNavigate()
   const { user } = useAuth()
   const [scrolled, setScrolled] = useState(false)
 
@@ -47,22 +46,19 @@ export function Navigation() {
   return (
     <header
       className={cn(
-        'fixed inset-x-0 top-0 z-40 transition-[background-color,border-color] duration-200',
-        scrolled ? 'border-b border-border bg-bg/95' : 'border-b border-transparent bg-transparent',
+        'l-tr fixed inset-x-0 top-0 z-40 border-b',
+        scrolled ? 'border-[var(--l-line)] bg-[oklch(13.5%_0.004_260/0.94)]' : 'border-transparent bg-transparent',
       )}
     >
-      <nav aria-label="Primary" className="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="focus-ring rounded-md" aria-label="Recall home">
+      <nav aria-label="Primary" className="mx-auto flex h-16 max-w-[var(--container-page)] items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-8">
+        <Link to="/" className="rounded-md" aria-label="Recall home">
           <Wordmark size="lg" />
         </Link>
 
         <ul className="hidden items-center gap-1 md:flex">
           {LINKS.map((link) => (
             <li key={link.label}>
-              <NavLink
-                href={link.href}
-                className="focus-ring block rounded-md px-3 py-1.5 text-small text-muted-foreground transition-fast hover:text-foreground"
-              >
+              <NavLink href={link.href} className="l-link block rounded-md px-3 py-2 text-[14px] font-medium">
                 {link.label}
               </NavLink>
             </li>
@@ -71,37 +67,38 @@ export function Navigation() {
 
         <div className="hidden items-center gap-2 md:flex">
           {user ? (
-            <button
-              type="button"
-              onClick={() => navigate(APP_BASE)}
-              className="focus-ring inline-flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-small font-medium text-foreground transition-fast hover:bg-surface-hover"
+            <Link
+              to={APP_BASE}
+              className="l-btn h-10 gap-2.5 pl-1.5 pr-4 text-[14px]"
+              data-variant="secondary"
+              data-size="md"
             >
-              <Avatar src={user.photoURL} name={user.name} size="sm" />
+              <Avatar src={user.photoURL} name={user.name} size="sm" shape="square" />
               Dashboard
-            </button>
+            </Link>
           ) : (
             <>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/login')}>
+              <PublicButton to="/login" variant="quiet">
                 Sign in
-              </Button>
-              <Button size="sm" onClick={() => navigate('/onboarding')}>
-                Start free
-              </Button>
+              </PublicButton>
+              <PublicButton to="/onboarding">Start free</PublicButton>
             </>
           )}
         </div>
 
         <Sheet>
           <SheetTrigger>
-            <IconButton icon={<Menu />} label="Open menu" variant="ghost" className="md:hidden" />
+            <button type="button" aria-label="Open menu" className="l-btn size-11 !px-0 md:hidden" data-variant="quiet" data-size="md">
+              <Menu aria-hidden strokeWidth={1.75} className="!size-5" />
+            </button>
           </SheetTrigger>
-          <SheetContent side="right" className="max-w-72" aria-label="Mobile navigation">
+          <SheetContent side="right" className="max-w-72 border-[var(--l-line)] bg-[var(--l-ink-2)]" aria-label="Mobile navigation">
             <ul className="flex flex-col gap-1">
               {LINKS.map((link) => (
                 <li key={link.label}>
                   <NavLink
                     href={link.href}
-                    className="focus-ring block rounded-md px-3 py-2.5 text-body text-foreground transition-fast hover:bg-surface-hover"
+                    className="block rounded-[var(--l-r-btn)] px-3 py-3 text-[16px] font-medium text-[var(--l-paper)] hover:bg-[oklch(100%_0_0/0.06)]"
                   >
                     {link.label}
                   </NavLink>
@@ -114,18 +111,22 @@ export function Navigation() {
                   <div className="flex items-center gap-3 rounded-md px-3 py-2">
                     <Avatar src={user.photoURL} name={user.name} size="md" />
                     <div className="min-w-0">
-                      <p className="truncate text-body font-medium text-foreground">{user.name}</p>
-                      <p className="truncate text-small text-muted-foreground">{user.email}</p>
+                      <p className="truncate text-[15px] font-medium text-[var(--l-paper)]">{user.name}</p>
+                      <p className="truncate text-[13px] text-[var(--l-mute)]">{user.email}</p>
                     </div>
                   </div>
-                  <Button onClick={() => navigate(APP_BASE)}>Go to dashboard</Button>
+                  <PublicButton to={APP_BASE} size="lg">
+                    Go to dashboard
+                  </PublicButton>
                 </>
               ) : (
                 <>
-                  <Button variant="secondary" onClick={() => navigate('/login')}>
+                  <PublicButton to="/login" variant="secondary" size="lg">
                     Sign in
-                  </Button>
-                  <Button onClick={() => navigate('/onboarding')}>Start free</Button>
+                  </PublicButton>
+                  <PublicButton to="/onboarding" size="lg">
+                    Start free
+                  </PublicButton>
                 </>
               )}
             </div>

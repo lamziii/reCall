@@ -1,72 +1,71 @@
-import { useNavigate } from '@/lib/router-compat'
 import { Check, Minus } from 'lucide-react'
-import { Surface } from '@/components/layout/surface'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { Caption, Small, Title } from '@/components/typography'
 import { APP_BASE } from '@/app/shell/nav-config'
 import { useAuth } from '@/lib/auth/auth-context'
 import { cn } from '@/lib/utils'
+import { Chip, PublicButton } from '@/views/public/ui'
 import type { MarketingPlan } from './plan-data'
 
 export function PlanCard({ plan }: { plan: MarketingPlan }) {
-  const navigate = useNavigate()
   const { user } = useAuth()
   const isMailto = plan.cta.href.startsWith('mailto:')
   // Already signed in? The onboarding funnel would just loop them back out, so send them to the app.
   const ctaHref = user && !isMailto ? APP_BASE : plan.cta.href
   const ctaLabel = user && !isMailto ? 'Go to dashboard' : plan.cta.label
+  const variant = plan.highlighted ? 'primary' : 'secondary'
 
   return (
-    <Surface
-      level={plan.highlighted ? 'raised' : 'surface'}
-      border
-      padding="lg"
-      className={cn('relative flex flex-col gap-6', plan.highlighted && 'border-border-accent')}
-    >
-      {plan.highlighted && (
-        <Caption className="absolute -top-3 left-6 rounded-full bg-accent px-2.5 py-1 font-medium text-accent-foreground">
-          Most popular
-        </Caption>
+    <div
+      className={cn(
+        'flex h-full flex-col gap-7 p-6 sm:p-7',
+        plan.highlighted
+          ? 'l-card-raised shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--l-blue)_45%,transparent),var(--l-shadow-float)]'
+          : 'l-card',
       )}
-
-      <div className="flex flex-col gap-1.5">
-        <Title>{plan.name}</Title>
-        <Small className="text-muted-foreground">{plan.tagline}</Small>
+    >
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--l-paper)]">{plan.name}</h2>
+          {plan.highlighted && <Chip kind="task">Most popular</Chip>}
+        </div>
+        <p className="text-[15px] leading-[1.5] text-[var(--l-mute)]">{plan.tagline}</p>
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-2">
         <div className="flex items-baseline gap-1.5">
-          <span className="text-h1 font-semibold tracking-tight text-foreground">{plan.price}</span>
-          {plan.priceSuffix && <span className="text-small text-muted-foreground">{plan.priceSuffix}</span>}
+          <span className="l-num text-[clamp(2.75rem,2.2rem+1.2vw,3.5rem)] font-semibold leading-none tracking-[-0.04em] text-[var(--l-paper)]">
+            {plan.price}
+          </span>
+          {plan.priceSuffix && <span className="text-[15px] text-[var(--l-mute)]">{plan.priceSuffix}</span>}
         </div>
-        {plan.priceNote && <Caption className="text-subtle-foreground">{plan.priceNote}</Caption>}
-        {plan.trialDays && (
-          <Caption className="font-medium text-accent">{plan.trialDays}-day free trial, no card required</Caption>
-        )}
+        {plan.priceNote && <p className="text-[14px] leading-[1.5] text-[var(--l-soft)]">{plan.priceNote}</p>}
+        {plan.trialDays && <p className="text-[14px] font-medium text-[var(--l-blue)]">{plan.trialDays}-day free trial, no card required</p>}
       </div>
 
       {isMailto ? (
-        <a href={plan.cta.href} className={cn(buttonVariants({ variant: plan.highlighted ? 'primary' : 'secondary', size: 'lg' }), 'w-full')}>
+        <PublicButton href={plan.cta.href} variant={variant} size="lg" className="w-full">
           {plan.cta.label}
-        </a>
+        </PublicButton>
       ) : (
-        <Button variant={plan.highlighted ? 'primary' : 'secondary'} size="lg" fullWidth onClick={() => navigate(ctaHref)}>
+        <PublicButton to={ctaHref} variant={variant} size="lg" className="w-full" arrow={plan.highlighted}>
           {ctaLabel}
-        </Button>
+        </PublicButton>
       )}
 
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-3.5 border-t border-[var(--l-line)] pt-6">
         {plan.features.map((feature) => (
-          <li key={feature.label} className="flex items-start gap-2.5">
+          <li key={feature.label} className="flex items-start gap-3">
             {feature.included ? (
-              <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+              <Check className="mt-0.5 size-[18px] shrink-0 text-[var(--l-blue)]" strokeWidth={2} aria-hidden />
             ) : (
-              <Minus className="mt-0.5 size-4 shrink-0 text-disabled-foreground" aria-hidden />
+              <Minus className="mt-0.5 size-[18px] shrink-0 text-[var(--l-dim)]" strokeWidth={2} aria-hidden />
             )}
-            <Small className={feature.included ? 'text-foreground' : 'text-subtle-foreground'}>{feature.label}</Small>
+            <span className={cn('text-[15px] leading-[1.5]', feature.included ? 'text-[var(--l-paper)]' : 'text-[var(--l-soft)]')}>
+              {feature.label}
+              {!feature.included && <span className="sr-only"> (not included)</span>}
+            </span>
           </li>
         ))}
       </ul>
-    </Surface>
+    </div>
   )
 }
