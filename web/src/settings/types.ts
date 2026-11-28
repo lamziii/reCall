@@ -86,13 +86,6 @@ export const ICON_STYLE_OPTIONS = opts([
 ])
 export type IconStyle = (typeof ICON_STYLE_OPTIONS)[number]['value']
 
-export const DASHBOARD_LAYOUT_OPTIONS = opts([
-  { value: 'cards', label: 'Cards' },
-  { value: 'lists', label: 'Lists' },
-  { value: 'mixed', label: 'Mixed' },
-])
-export type DashboardLayout = (typeof DASHBOARD_LAYOUT_OPTIONS)[number]['value']
-
 export const SESSION_DENSITY_OPTIONS = opts([
   { value: 'chat', label: 'Chat' },
   { value: 'document', label: 'Document' },
@@ -131,7 +124,6 @@ export interface AppearancePreferences {
   animations: AnimationPreferences
   typography: TypographyPreferences
   sidebarIconStyle: IconStyle
-  dashboardLayout: DashboardLayout
   sessionDensity: SessionDensity
   codeBlockTheme: CodeBlockTheme
 }

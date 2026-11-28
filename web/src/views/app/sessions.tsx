@@ -95,7 +95,7 @@ export function SessionsPage() {
 
   const actions = (
     <>
-      <Button variant="ghost" leftIcon={<Upload />} onClick={() => navigate('/app/record', { state: { import: true } })}>
+      <Button variant="ghost" leftIcon={<Upload />} onClick={() => navigate('/app/record?import=1')}>
         Import recording
       </Button>
       <Button leftIcon={<Mic />} onClick={() => navigate('/app/record')}>

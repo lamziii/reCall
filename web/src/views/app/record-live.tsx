@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { useLocation, useNavigate } from '@/lib/router-compat'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from '@/lib/router-compat'
 import { FileText, Mic } from 'lucide-react'
 import { PageContainer, PageHeader } from '@/components/layout/page'
 import { FormField, Input, Select, Textarea } from '@/components/forms'
@@ -19,6 +19,7 @@ import { useMonthlyUsageMinutes } from '@/data/live/use-monthly-usage'
 import { PLANS } from '@/data/plans'
 import { createSession } from '@/data/live/live-store'
 import { EXPECTED_LANGUAGE_OPTIONS, loadExpectedLanguages, saveExpectedLanguages, type ExpectedLanguageCode } from '@/data/live/transcription-languages'
+import { defaultSessionTitle as defaultTitle } from '@/data/recording/default-title'
 import { cn } from '@/lib/utils'
 
 const SESSION_TYPES = ['Meeting', 'Investor Conversation', 'Client Call', 'Interview', 'Brainstorm', 'Personal Note', 'Other']
@@ -26,17 +27,11 @@ const TYPE_OPTIONS = SESSION_TYPES.map((t) => ({ value: t, label: t }))
 
 type Step = 'info' | 'import'
 
-/** "Meeting · Tue 10:30" — the title a session gets when you just hit Start. */
-function defaultTitle(sessionType: string): string {
-  const now = new Date()
-  const day = now.toLocaleDateString(undefined, { weekday: 'short' })
-  const time = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-  return `${sessionType === 'Other' ? 'Session' : sessionType} · ${day} ${time}`
-}
-
 export function LiveRecordSessionPage() {
   const navigate = useNavigate()
-  const location = useLocation()
+  // Links in: ?start=1 (Home's "Start recording": begin at once) and ?import=1 (straight to import).
+  const [searchParams] = useSearchParams()
+  const wantsStart = searchParams.get('start') === '1'
   const { toast } = useToast()
   const { user } = useAuth()
   const { workspaceId } = useWorkspace()
@@ -46,7 +41,7 @@ export function LiveRecordSessionPage() {
   const limitMinutes = PLANS[plan].maxHoursPerMonth * 60
   const overLimit = usedMinutes >= limitMinutes
 
-  const [step, setStep] = useState<Step>((location.state as { import?: boolean } | null)?.import ? 'import' : 'info')
+  const [step, setStep] = useState<Step>(searchParams.get('import') === '1' ? 'import' : 'info')
   const [title, setTitle] = useState('')
   const [sessionType, setSessionType] = useState('Meeting')
   const [project, setProject] = useState('')
@@ -82,6 +77,22 @@ export function LiveRecordSessionPage() {
     })
   }
 
+  // Home's "Start recording" lands here with ?start=1. Start straight away with the defaults (the
+  // title becomes "Meeting · Tue 10:30"), then drop the flag from the URL so a refresh or Back never
+  // starts a second recording.
+  const [autoStarting, setAutoStarting] = useState(wantsStart)
+  const autostarted = useRef(false)
+  useEffect(() => {
+    if (!wantsStart || autostarted.current) return
+    autostarted.current = true
+    navigate('/app/record', { replace: true })
+    if (overLimit || session.status !== 'idle') {
+      setAutoStarting(false)
+      return
+    }
+    void handleStartSession().finally(() => setAutoStarting(false))
+  })
+
   async function handleImportCreate() {
     if (importText.trim().length < 20) {
       setError('Paste a transcript (at least a couple of sentences) to analyze.')
@@ -102,7 +113,8 @@ export function LiveRecordSessionPage() {
         createdBy: user?.id ?? 'unknown',
         expectedLanguages,
       })
-      navigate(`/app/sessions/${id}`, { state: { autostart: true } })
+      // A query flag, not router state: the Next.js router shim drops navigation state.
+      navigate(`/app/sessions/${id}?autostart=1`)
     } catch {
       setBusy(false)
       toast({ title: "Couldn't create the session", description: 'Please try again.', variant: 'danger' })
@@ -131,6 +143,21 @@ export function LiveRecordSessionPage() {
             setStep('info')
           }}
         />
+      </PageContainer>
+    )
+  }
+
+  // ---- Started from Home: no form, just a calm wait while the browser asks for the microphone ----
+  if (autoStarting && !overLimit && (session.status === 'idle' || session.status === 'preparing')) {
+    return (
+      <PageContainer>
+        <div role="status" className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-3 text-center">
+          <span className="flex size-11 items-center justify-center rounded-full border border-border bg-surface text-accent">
+            <Mic className="size-5" />
+          </span>
+          <H2 as="h1">Starting your session</H2>
+          <Small className="text-muted-foreground">If your browser asks, allow microphone access.</Small>
+        </div>
       </PageContainer>
     )
   }

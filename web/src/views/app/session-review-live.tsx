@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate, useParams, useSearchParams } from '@/lib/router-compat'
+import { useNavigate, useParams, useSearchParams } from '@/lib/router-compat'
 import { AlertTriangle, Check, ListChecks, Loader2, Plus, RefreshCw, Sparkles } from 'lucide-react'
 import { PageContainer } from '@/components/layout/page'
 import { Tab, TabList, TabPanel, Tabs } from '@/components/navigation/tabs'
@@ -160,7 +160,6 @@ function LabeledTranscript({ segments, speakers, plain }: { segments: Transcript
 export function LiveSessionReviewPage() {
   const { sessionId } = useParams<{ sessionId: string }>()
   const navigate = useNavigate()
-  const location = useLocation()
   const { toast } = useToast()
   const { workspaceId } = useWorkspace()
   const { status, session, review, promotedIndices } = useLiveSessionReview(sessionId)
@@ -176,6 +175,16 @@ export function LiveSessionReviewPage() {
   // Honor a deep link like /app/sessions/{id}?tab=notes (used by the Notes Hub for meeting notes).
   const [searchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
+  // An imported transcript arrives with ?autostart=1 (record-live). Remember that, then drop it from
+  // the URL so a refresh or a shared link never re-runs the analysis on its own.
+  const [importArrival] = useState(() => searchParams.get('autostart') === '1')
+  useEffect(() => {
+    if (!searchParams.has('autostart')) return
+    const rest = new URLSearchParams(searchParams)
+    rest.delete('autostart')
+    const qs = rest.toString()
+    navigate(`/app/sessions/${sessionId}${qs ? `?${qs}` : ''}`, { replace: true })
+  }, [searchParams, sessionId, navigate])
   const [tab, setTab] = useState(
     ['overview', 'tasks', 'decisions', 'transcript', 'notes'].includes(requestedTab ?? '') ? (requestedTab as string) : 'overview',
   )
@@ -271,7 +280,7 @@ export function LiveSessionReviewPage() {
   }
 
   // Auto-start Claude ONCE the transcript is final: OpenAI 'complete' (recorded path) or an
-  // imported transcript arriving with state.autostart. Never for a pending/processing/failed
+  // imported transcript arriving with ?autostart=1. Never for a pending/processing/failed
   // recording — that would feed Claude the temporary browser transcript. Refresh-safe: when the
   // backend flips transcription_status to 'complete', this effect re-runs and fires.
   const autostartedRef = useRef(false)
@@ -281,7 +290,6 @@ export function LiveSessionReviewPage() {
     if (session.review_status === 'processing' || session.review_status === 'failed') return
     if ((session.transcript?.trim().length ?? 0) < 20) return
 
-    const importArrival = Boolean((location.state as { autostart?: boolean } | null)?.autostart)
     const openaiComplete = session.transcription_status === 'complete'
     // Legacy/imported ('none'/undefined) only auto-runs when the user just arrived to analyze.
     const ready = openaiComplete || (transcriptionReady && importArrival)
@@ -289,7 +297,7 @@ export function LiveSessionReviewPage() {
 
     autostartedRef.current = true
     void handleGenerate()
-  }, [status, session, review, generating, location.state, transcriptionReady])
+  }, [status, session, review, generating, importArrival, transcriptionReady])
 
   // Diagnostics: mark when Claude's review lands.
   const reviewLoggedRef = useRef(false)

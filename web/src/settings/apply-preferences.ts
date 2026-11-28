@@ -21,7 +21,6 @@ export function applyPreferences(prefs: RecallPreferences): void {
     'data-text-size': a.typography.size,
     'data-line-height': a.typography.lineHeight,
     'data-icon-style': a.sidebarIconStyle,
-    'data-dashboard-layout': a.dashboardLayout,
     'data-session-density': a.sessionDensity,
     'data-code-theme': a.codeBlockTheme,
     // Workspace layout prefs that map to CSS (transcript width). Others (panel position, default

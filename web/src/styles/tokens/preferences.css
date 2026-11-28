@@ -3,7 +3,7 @@
  * settings/apply-preferences.ts. Covers the purely-visual Appearance settings:
  * accent, radius, font, density, text size, line height, shadows, glass, high
  * contrast, reduce motion, transcript width, plus sidebar style, sidebar icon
- * style, dashboard layout, session density, and code-block theme (each scoped to
+ * style, session density, and code-block theme (each scoped to
  * a marker class on the one component it affects).
  *
  * Accent overrides only the accent PRIMITIVES (400/500/600/700). Every semantic
@@ -286,19 +286,6 @@
   fill: var(--color-accent);
   fill-opacity: 0.28;
 }
-
-/* ---- Dashboard layout ---- The home dashboard's two split rows follow this. Mixed keeps the
-   authored asymmetric split; Cards makes them equal columns; Lists stacks everything full-width.
-   (Below the lg breakpoint every layout is single-column already.) */
-@media (min-width: 1024px) {
-  [data-dashboard-layout='cards'] .recall-dashboard-row {
-    grid-template-columns: 1fr 1fr;
-  }
-  [data-dashboard-layout='lists'] .recall-dashboard-row {
-    grid-template-columns: 1fr;
-  }
-}
-/* mixed = authored default (65/35, 62/38), no override. */
 
 /* ---- Session density ---- How transcript turns are presented inside .recall-transcript. Chat is
    the default speaker-row look; Compact tightens spacing; Document drops avatars and opens the

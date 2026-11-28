@@ -53,7 +53,7 @@ export function RecallAiPanel({ open, onClose }: { open: boolean; onClose: () =>
             onNewChat={ai.newChat}
             onExpand={() => {
               onClose()
-              navigate(`${APP_BASE}/assistant`)
+              navigate(APP_BASE) // Home is the full-page Recall AI chat
             }}
             onClose={onClose}
           />

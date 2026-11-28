@@ -33,7 +33,6 @@ export const DEFAULT_RECALL_PREFERENCES: RecallPreferences = {
       lineHeight: 'default',
     },
     sidebarIconStyle: 'outline',
-    dashboardLayout: 'mixed',
     sessionDensity: 'document',
     codeBlockTheme: 'one-dark',
   },

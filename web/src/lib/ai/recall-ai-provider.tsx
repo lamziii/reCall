@@ -2,7 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useWorkspace } from '@/data/live/workspace-context'
 import { streamRecallAiChat, RecallAiError } from './recall-ai-client'
 import { useAiContext } from './use-ai-context'
-import type { AIContext, ChatMessage, StreamState } from './types'
+import type { AIContext, ChatMessage, EntityType, StreamState } from './types'
+
+/** What a chat is about when it was started from one thing (e.g. "Summarize <meeting>" on Home). The
+ *  server loads that entity in full for every question in the chat, not just the page you're on. */
+export interface AiFocus {
+  entityType: EntityType
+  entityId: string
+  entityTitle: string | null
+}
 
 export interface AiChat {
   id: string
@@ -11,6 +19,7 @@ export interface AiChat {
   createdAt: number
   updatedAt: number
   pinned?: boolean
+  focus?: AiFocus
 }
 
 const MAX_CHATS = 40
@@ -48,7 +57,8 @@ export interface RecallAiStore {
   activeId: string | null
   messages: ChatMessage[]
   state: StreamState
-  send: (text: string) => void
+  /** `focus` pins the chat to one entity (kept for its follow-up questions until a new chat). */
+  send: (text: string, focus?: AiFocus) => void
   retry: () => void
   stop: () => void
   newChat: () => void
@@ -82,6 +92,8 @@ export function RecallAiProvider({ children }: { children: ReactNode }) {
   activeIdRef.current = activeId
   const ctxRef = useRef<{ workspaceId: string; context: AIContext }>({ workspaceId, context })
   ctxRef.current = { workspaceId, context }
+  // The active chat's focus, if it was started about one thing. Overrides the page context.
+  const focusRef = useRef<AiFocus | null>(null)
 
   // Reload history when the workspace changes; abort anything in flight on unmount.
   useEffect(() => {
@@ -98,9 +110,10 @@ export function RecallAiProvider({ children }: { children: ReactNode }) {
       setChats((prev) => {
         const now = Date.now()
         const existing = prev.find((c) => c.id === id)
+        const focus = focusRef.current ?? undefined
         const chat: AiChat = existing
           ? { ...existing, messages: msgs, title: existing.title, updatedAt: now }
-          : { id, title: titleFrom(msgs), messages: msgs, createdAt: now, updatedAt: now }
+          : { id, title: titleFrom(msgs), messages: msgs, createdAt: now, updatedAt: now, ...(focus && { focus }) }
         const next = [chat, ...prev.filter((c) => c.id !== id)].sort((a, b) => b.updatedAt - a.updatedAt)
         persistChats(ctxRef.current.workspaceId, next)
         return next
@@ -121,7 +134,7 @@ export function RecallAiProvider({ children }: { children: ReactNode }) {
       void streamRecallAiChat({
         messages: history.map((m) => ({ role: m.role, content: m.content })),
         workspaceId: ctxRef.current.workspaceId,
-        context: ctxRef.current.context,
+        context: focusRef.current ? { ...ctxRef.current.context, ...focusRef.current } : ctxRef.current.context,
         signal: controller.signal,
         onEvent: (event) => {
           if (event.type === 'context') {
@@ -150,9 +163,10 @@ export function RecallAiProvider({ children }: { children: ReactNode }) {
   )
 
   const send = useCallback(
-    (text: string) => {
+    (text: string, focus?: AiFocus) => {
       const trimmed = text.trim()
       if (!trimmed || abortRef.current) return
+      if (focus) focusRef.current = focus
       if (!activeIdRef.current) {
         // Assign the chat id synchronously so the first persist lands on the right conversation.
         const id = nextId()
@@ -183,6 +197,10 @@ export function RecallAiProvider({ children }: { children: ReactNode }) {
     abortRef.current = null
     setActiveId(null)
     activeIdRef.current = null
+    // Clear the ref too, so newChat() then send() in the same tick (Home's ask box) starts clean
+    // instead of carrying the previous conversation's messages into the new one.
+    messagesRef.current = []
+    focusRef.current = null
     setMessages([])
     setState('idle')
   }, [])
@@ -195,6 +213,7 @@ export function RecallAiProvider({ children }: { children: ReactNode }) {
     setChats((prev) => {
       const chat = prev.find((c) => c.id === id)
       setMessages(chat ? chat.messages : [])
+      focusRef.current = chat?.focus ?? null
       return prev
     })
     setState('idle')

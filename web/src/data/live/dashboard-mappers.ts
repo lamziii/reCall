@@ -1,22 +1,14 @@
-// Live (Firestore) aggregation for the Home dashboard and Calendar — built purely from the real
-// `sessions` + `tasks` snapshots, no sample data. Produces the exact HomeDashboardData /
-// CalendarMonthData shapes the existing Home/Calendar components already render, so the pages get
-// real connected data with no UI rewrite. Pure functions → unit-testable (see mappers.test.ts).
-import type {
-  ActivityFeedItem,
-  AttentionItem,
-  HomeDashboardData,
-  PrimaryAttention,
-  PrimaryAttentionSession,
-  SessionSummary,
-} from '@/data/home/types'
+// Live (Firestore) aggregation for Home and the Calendar — built purely from the real `sessions` +
+// `tasks` snapshots, no sample data. Produces the same HomeDashboardData / CalendarMonthData shapes
+// as the demo services, so the pages render either. Pure functions, so they're unit-testable.
+import type { HomeDashboardData, SessionSummary, UpcomingSession } from '@/data/home/types'
+import { HOME_RECENT_LIMIT, HOME_UPCOMING_LIMIT, UPCOMING_GRACE_MS } from '@/data/home/home-dashboard-service'
 import type { CalendarDay, CalendarDeadlineItem, CalendarListItem, CalendarMonthData, CalendarSessionPill } from '@/data/calendar/types'
-import { formatDateLabel, formatDueLabel, formatFullDateTime, formatRelativeTime, formatTimeLabel } from '@/data/home/format'
+import { formatDateLabel, formatDueLabel, formatDuration, formatTimeLabel } from '@/data/home/format'
 import type { LiveSessionDoc, LiveTaskDoc } from './types'
 import { liveSessionStatus, sessionDurationMinutes, tsToIso } from './mappers'
 
 const sessionHref = (id: string) => `/app/sessions/${id}`
-const taskHref = (id: string) => `/app/tasks?task=${id}`
 
 const createdMs = (s: LiveSessionDoc) => new Date(tsToIso(s.created_at)).getTime()
 const isOpen = (t: LiveTaskDoc) => t.status !== 'done'
@@ -30,105 +22,59 @@ const isScheduled = (s: LiveSessionDoc) => s.status === 'scheduled'
 
 function durationLabel(s: LiveSessionDoc): string {
   const mins = sessionDurationMinutes(s)
-  return mins ? `${mins} min` : ''
+  return mins ? formatDuration(mins) : ''
 }
 
-function buildPrimarySession(s: LiveSessionDoc, reason: PrimaryAttentionSession['reason'], openTasksForSession: number): PrimaryAttentionSession {
-  const iso = tsToIso(s.created_at)
-  return {
-    kind: 'session',
-    reason,
-    id: s.id,
-    title: s.title?.trim() || 'Untitled session',
-    status: liveSessionStatus(s),
-    projectName: s.project_name ?? undefined,
-    dateLabel: formatDateLabel(iso),
-    durationLabel: durationLabel(s),
-    participantNames: s.participants ?? [],
-    summary: s.review_summary?.trim() || s.notes?.trim() || '',
-    decisionsAwaitingReview: s.decisions_count ?? 0,
-    openTasks: openTasksForSession,
-    href: sessionHref(s.id),
-    transcriptHref: `${sessionHref(s.id)}?tab=transcript`,
-  }
-}
+export function toLiveHomeData(sessions: LiveSessionDoc[], tasks: LiveTaskDoc[], now = new Date()): HomeDashboardData {
+  const nowMs = now.getTime()
+  const endOfToday = new Date(now)
+  endOfToday.setHours(23, 59, 59, 999)
 
-export function toLiveHomeData(
-  sessions: LiveSessionDoc[],
-  tasks: LiveTaskDoc[],
-  ctx: { userName: string; workspaceName: string },
-): HomeDashboardData {
-  const recent = [...sessions].sort((a, b) => createdMs(b) - createdMs(a))
-  const openTasks = tasks.filter(isOpen)
-  const openBySession = new Map<string, number>()
-  for (const t of openTasks) if (t.session_id) openBySession.set(t.session_id, (openBySession.get(t.session_id) ?? 0) + 1)
+  // Meetings scheduled ahead (from the Calendar), soonest first.
+  const upcoming: UpcomingSession[] = sessions
+    .filter((s) => isScheduled(s) && new Date(sessionDisplayIso(s)).getTime() > nowMs - UPCOMING_GRACE_MS)
+    .sort((a, b) => new Date(sessionDisplayIso(a)).getTime() - new Date(sessionDisplayIso(b)).getTime())
+    .slice(0, HOME_UPCOMING_LIMIT)
+    .map((s) => {
+      const iso = sessionDisplayIso(s)
+      return {
+        id: s.id,
+        title: s.title?.trim() || 'Untitled meeting',
+        dayLabel: formatDateLabel(iso),
+        timeLabel: formatTimeLabel(iso),
+        participantNames: s.participants ?? [],
+        href: sessionHref(s.id),
+      }
+    })
 
-  const needsAttention: AttentionItem[] = [...openTasks]
-    .filter((t) => t.deadline || t.priority === 'red')
-    .sort((a, b) => dueMs(a) - dueMs(b) || (a.priority === 'red' ? -1 : 1))
-    .slice(0, 6)
-    .map((t) => ({
-      id: t.id,
-      type: 'task',
-      title: t.title,
-      ownerName: t.owner && t.owner !== 'Unassigned' ? t.owner : undefined,
-      dueLabel: formatDueLabel(t.deadline ?? undefined),
-      sourceSessionTitle: t.source_session_title ?? undefined,
-      href: taskHref(t.id),
-    }))
-
-  const recentSessions: SessionSummary[] = recent.slice(0, 5).map((s) => ({
-    id: s.id,
-    title: s.title?.trim() || 'Untitled session',
-    projectName: s.project_name ?? undefined,
-    participantNames: s.participants ?? [],
-    dateLabel: formatDateLabel(tsToIso(s.created_at)),
-    durationLabel: durationLabel(s),
-    status: liveSessionStatus(s),
-    summaryPreview: s.review_summary?.trim() || s.notes?.trim() || 'Open the AI session review',
-    href: sessionHref(s.id),
-  }))
-
-  const recentActivity: ActivityFeedItem[] = recent.slice(0, 6).map((s) => {
-    const iso = tsToIso(s.updated_at ?? s.created_at)
-    const status = liveSessionStatus(s)
-    const verb = status === 'ready' ? 'organized' : status === 'failed' ? 'could not finish processing' : 'is processing'
-    return {
-      id: `act-${s.id}`,
-      sentence: `Recall ${verb} “${s.title?.trim() || 'Untitled session'}”.`,
-      href: sessionHref(s.id),
-      relativeTimeLabel: formatRelativeTime(iso),
-      fullTimestampLabel: formatFullDateTime(iso),
-    }
-  })
-
-  // Priority: a processing session, then a failed one, then the most overdue task, then the latest.
-  const processing = recent.find((s) => liveSessionStatus(s) === 'processing')
-  const failed = recent.find((s) => liveSessionStatus(s) === 'failed')
-  const overdue = [...openTasks].filter((t) => t.deadline && new Date(t.deadline).getTime() < Date.now()).sort((a, b) => dueMs(a) - dueMs(b))[0]
-  let primaryAttention: PrimaryAttention | null = null
-  if (processing) primaryAttention = buildPrimarySession(processing, 'processing', openBySession.get(processing.id) ?? 0)
-  else if (failed) primaryAttention = buildPrimarySession(failed, 'needs-review', openBySession.get(failed.id) ?? 0)
-  else if (overdue) {
-    primaryAttention = {
-      kind: 'task',
-      reason: 'overdue-task',
-      id: overdue.id,
-      title: overdue.title,
-      projectName: undefined,
-      dueLabel: formatDueLabel(overdue.deadline ?? undefined) ?? 'Overdue',
-      href: taskHref(overdue.id),
-    }
-  } else if (recent[0]) primaryAttention = buildPrimarySession(recent[0], 'recent-session', openBySession.get(recent[0].id) ?? 0)
+  // Recorded or imported sessions, newest first.
+  const recentSessions: SessionSummary[] = sessions
+    .filter((s) => !isScheduled(s))
+    .sort((a, b) => createdMs(b) - createdMs(a))
+    .slice(0, HOME_RECENT_LIMIT)
+    .map((s) => {
+      const iso = tsToIso(s.created_at)
+      return {
+        id: s.id,
+        title: s.title?.trim() || 'Untitled session',
+        dayLabel: formatDateLabel(iso),
+        timeLabel: formatTimeLabel(iso),
+        durationLabel: durationLabel(s),
+        projectName: s.project_name ?? undefined,
+        participantNames: s.participants ?? [],
+        status: liveSessionStatus(s),
+        href: sessionHref(s.id),
+      }
+    })
 
   return {
-    greeting: { userName: ctx.userName, workspaceName: ctx.workspaceName, dateLabel: formatFullDateTime(new Date().toISOString()) },
-    primaryAttention,
-    todaySchedule: [], // no forward-scheduled meetings in the recording flow yet
-    needsAttention,
+    upcoming,
     recentSessions,
-    activeProjects: [], // Projects intentionally out of scope this phase
-    recentActivity,
+    followUps: {
+      // Live decisions live inside each Session Review; there is no approval queue to count yet.
+      decisionsToReview: 0,
+      tasksDue: tasks.filter((t) => isOpen(t) && t.deadline && new Date(t.deadline).getTime() <= endOfToday.getTime()).length,
+    },
   }
 }
 

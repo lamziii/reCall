@@ -23,7 +23,6 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { id: 'set-animations', section: 'appearance', label: 'Animations', description: 'Motion, page transitions, and hover effects.', keywords: 'motion transitions' },
   { id: 'set-typography', section: 'appearance', label: 'Typography', description: 'Font, text size, and line height.', keywords: 'font inter geist size line height' },
   { id: 'set-icon-style', section: 'appearance', label: 'Sidebar icon style', description: 'Outline, filled, or duotone icons.', keywords: 'icons' },
-  { id: 'set-dashboard-layout', section: 'appearance', label: 'Dashboard layout', description: 'Cards, lists, or mixed.', keywords: 'home' },
   { id: 'set-session-density', section: 'appearance', label: 'Session density', description: 'How session content and transcript blocks are presented.', keywords: 'chat document compact transcript' },
   { id: 'set-code-theme', section: 'appearance', label: 'Code block theme', description: 'GitHub, One Dark, or Dracula.', keywords: 'syntax highlighting developer' },
   // Workspace

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Calendar, CheckSquare, ClipboardCheck, FolderKanban, Gauge, Home, Mic, NotebookText, Settings, Sparkles, Users, UsersRound } from 'lucide-react'
+import { Calendar, CheckSquare, ClipboardCheck, FolderKanban, Gauge, Home, Mic, NotebookText, Settings, Users, UsersRound } from 'lucide-react'
 
 export const APP_BASE = '/app'
 
@@ -12,8 +12,8 @@ export interface NavItem {
 }
 
 export const MAIN_NAV: NavItem[] = [
+  // Home is the Recall AI chat (its past chats are listed in the sidebar), so there's no separate item.
   { label: 'Home', to: APP_BASE, icon: Home, end: true },
-  { label: 'Recall AI', to: `${APP_BASE}/assistant`, icon: Sparkles },
   { label: 'Sessions', to: `${APP_BASE}/sessions`, icon: Mic },
   { label: 'Notes', to: `${APP_BASE}/notes`, icon: NotebookText },
   { label: 'Projects', to: `${APP_BASE}/projects`, icon: FolderKanban },

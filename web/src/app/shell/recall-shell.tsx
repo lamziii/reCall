@@ -45,6 +45,7 @@ function ShellCommandMenu({
   onOpenAiPanel: () => void;
 }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const ai = useRecallAiStore();
   const entries = useSearchIndex();
 
@@ -72,7 +73,8 @@ function ShellCommandMenu({
   }, [entries, navigate]);
 
   const onAskAi = (q: string) => {
-    onOpenAiPanel();
+    // On Home the page itself is the chat; elsewhere the answer opens in the side panel.
+    if (pathname !== APP_BASE) onOpenAiPanel();
     if (q.trim()) ai.send(q.trim());
   };
 
@@ -159,6 +161,8 @@ export function RecallShell() {
 
   useEffect(() => {
     setMobileNavOpen(false);
+    // Home is the full Recall AI chat, so the side panel (same conversation) closes there.
+    if (location.pathname === APP_BASE) setAiOpen(false);
   }, [location.pathname]);
 
   const collapsed = isDesktop ? userCollapsed : true;

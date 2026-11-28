@@ -60,7 +60,8 @@ export function RecallTopbar({ onOpenSearch, onOpenMobileNav, showMobileMenuButt
 
           <NotificationsMenu trigger={<IconButton icon={<Bell />} label="Notifications" variant="ghost" />} />
           <ThemeToggle />
-          <RecallAiTrigger open={aiOpen} onClick={onToggleAi} />
+          {/* Home already is the Recall AI chat; the side panel would show the same conversation twice. */}
+          {location.pathname !== APP_BASE && <RecallAiTrigger open={aiOpen} onClick={onToggleAi} />}
           <ProfileMenu trigger={<IconButton icon={<User />} label="Profile" variant="ghost" />} />
         </>
       }

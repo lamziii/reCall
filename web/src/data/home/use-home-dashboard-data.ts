@@ -3,7 +3,6 @@ import { getHomeDashboardData } from './home-dashboard-service'
 import type { HomeDashboardData } from './types'
 import { isLiveMode } from '@/data/live/data-mode'
 import { useWorkspace } from '@/data/live/workspace-context'
-import { useAuth } from '@/lib/auth/auth-context'
 import { subscribeSessions, subscribeTasks } from '@/data/live/live-store'
 import { toLiveHomeData } from '@/data/live/dashboard-mappers'
 import type { LiveSessionDoc, LiveTaskDoc } from '@/data/live/types'
@@ -14,54 +13,55 @@ export type HomeDashboardState =
   | { status: 'error' }
   | { status: 'success'; data: HomeDashboardData }
 
+function readDemo(): HomeDashboardState {
+  try {
+    const data = getHomeDashboardData()
+    return data ? { status: 'success', data } : { status: 'empty' }
+  } catch {
+    return { status: 'error' }
+  }
+}
+
 /**
- * One coordinated load for the whole Home page. Two backends: live Firestore (real sessions +
- * tasks aggregated into the dashboard) or the localStorage sample data (demo mode). All hooks run
- * unconditionally; only the effect body branches on the stable `isLiveMode` constant.
+ * Home's lists. Two backends: live Firestore (sessions + tasks snapshots) or the localStorage
+ * sample workspace (demo mode). All hooks run unconditionally; only the bodies branch on the
+ * stable `isLiveMode` constant. "empty" means the workspace has no sessions at all yet.
  */
 export function useHomeDashboardData() {
   const { workspaceId } = useWorkspace()
-  const { user } = useAuth()
-  const [state, setState] = useState<HomeDashboardState>({ status: 'loading' })
-  const [sessions, setSessions] = useState<LiveSessionDoc[]>([])
+  const [demo, setDemo] = useState<HomeDashboardState>(() => (isLiveMode ? { status: 'loading' } : readDemo()))
+  // null until the first sessions snapshot arrives, so a slow load never flashes the empty state.
+  const [sessions, setSessions] = useState<LiveSessionDoc[] | null>(null)
   const [tasks, setTasks] = useState<LiveTaskDoc[]>([])
+  const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
-  const userName = useMemo(() => user?.name || user?.email?.split('@')[0] || 'there', [user])
-
-  const load = useCallback(() => {
-    setState({ status: 'loading' })
-    try {
-      const data = getHomeDashboardData()
-      window.setTimeout(() => setState(data ? { status: 'success', data } : { status: 'empty' }), 250)
-    } catch {
-      setState({ status: 'error' })
-    }
-  }, [])
-
   useEffect(() => {
-    if (!isLiveMode) {
-      load()
-      return
-    }
-    const unsubSessions = subscribeSessions(workspaceId, setSessions, () => setState({ status: 'error' }))
+    if (!isLiveMode) return
+    const unsubSessions = subscribeSessions(workspaceId, setSessions, () => setFailed(true))
     const unsubTasks = subscribeTasks(workspaceId, setTasks, () => {})
     return () => {
       unsubSessions()
       unsubTasks()
     }
-  }, [workspaceId, attempt, load])
+  }, [workspaceId, attempt])
 
-  // Live: recompute the dashboard view model whenever the session/task snapshots change.
-  useEffect(() => {
-    if (!isLiveMode) return
-    setState((prev) => {
-      if (prev.status === 'error') return prev
-      if (sessions.length === 0) return { status: 'empty' }
-      return { status: 'success', data: toLiveHomeData(sessions, tasks, { userName, workspaceName: 'your workspace' }) }
-    })
-  }, [sessions, tasks, userName])
+  const live = useMemo<HomeDashboardState>(() => {
+    if (failed) return { status: 'error' }
+    if (!sessions) return { status: 'loading' }
+    if (sessions.length === 0) return { status: 'empty' }
+    return { status: 'success', data: toLiveHomeData(sessions, tasks) }
+  }, [failed, sessions, tasks])
 
-  const refetch = useCallback(() => (isLiveMode ? setAttempt((a) => a + 1) : load()), [load])
-  return { state, refetch }
+  const refetch = useCallback(() => {
+    if (!isLiveMode) {
+      setDemo(readDemo())
+      return
+    }
+    setFailed(false)
+    setSessions(null)
+    setAttempt((a) => a + 1)
+  }, [])
+
+  return { state: isLiveMode ? live : demo, refetch }
 }

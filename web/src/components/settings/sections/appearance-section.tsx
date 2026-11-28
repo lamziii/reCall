@@ -3,7 +3,6 @@ import { useRecallPreferences } from '@/settings/settings-context'
 import {
   ACCENT_OPTIONS,
   CODE_THEME_OPTIONS,
-  DASHBOARD_LAYOUT_OPTIONS,
   DENSITY_OPTIONS,
   FONT_OPTIONS,
   ICON_STYLE_OPTIONS,
@@ -48,35 +47,6 @@ const SIDEBAR_PREVIEWS: PreviewOption<(typeof SIDEBAR_STYLE_OPTIONS)[number]['va
 const RADIUS_PREVIEWS: PreviewOption<(typeof RADIUS_OPTIONS)[number]['value']>[] = RADIUS_OPTIONS.map((o) => ({
   ...o,
   preview: <span className={`size-8 border border-border-strong bg-surface-active ${o.value === 'sharp' ? 'rounded-none' : o.value === 'subtle' ? 'rounded-md' : 'rounded-xl'}`} />,
-}))
-
-const DASHBOARD_PREVIEWS: PreviewOption<(typeof DASHBOARD_LAYOUT_OPTIONS)[number]['value']>[] = DASHBOARD_LAYOUT_OPTIONS.map((o) => ({
-  ...o,
-  preview: (
-    <Schematic>
-      {o.value === 'cards' ? (
-        <span className="grid w-full grid-cols-2 gap-1">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <span key={i} className="rounded-sm bg-surface-active" />
-          ))}
-        </span>
-      ) : o.value === 'lists' ? (
-        <span className="flex w-full flex-col justify-center gap-1">
-          <Bar w="100%" />
-          <Bar w="100%" />
-          <Bar w="80%" />
-        </span>
-      ) : (
-        <span className="flex w-full gap-1">
-          <span className="flex-1 rounded-sm bg-surface-active" />
-          <span className="flex w-1/2 flex-col gap-1 py-0.5">
-            <Bar w="100%" />
-            <Bar w="70%" />
-          </span>
-        </span>
-      )}
-    </Schematic>
-  ),
 }))
 
 export function AppearanceSection() {
@@ -158,12 +128,6 @@ export function AppearanceSection() {
       </SettingRow>
 
       <SettingRow id="set-icon-style" label="Sidebar icon style" control={<SettingsSegmented label="Sidebar icon style" value={a.sidebarIconStyle} onChange={(v) => setAppearance({ sidebarIconStyle: v })} options={ICON_STYLE_OPTIONS} />} />
-
-      <SettingRow id="set-dashboard-layout" label="Dashboard layout" align="start">
-        <div className="mt-3 w-full max-w-xs">
-          <SettingsPreviewSelector label="Dashboard layout" value={a.dashboardLayout} onChange={(v) => setAppearance({ dashboardLayout: v })} options={DASHBOARD_PREVIEWS} columns={3} />
-        </div>
-      </SettingRow>
 
       <SettingRow id="set-session-density" label="Session density" description="How session content and transcript blocks are presented." control={<SettingsSegmented label="Session density" value={a.sessionDensity} onChange={(v) => setAppearance({ sessionDensity: v })} options={SESSION_DENSITY_OPTIONS} />} />
 
