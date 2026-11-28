@@ -75,7 +75,7 @@ export const PublicActionButton = forwardRef<
 })
 
 /** Loading mark in the world's own vocabulary: three squares lighting in turn. */
-function Squares() {
+export function Squares() {
   return (
     <span aria-hidden className="inline-flex items-center gap-[3px]">
       {[0, 1, 2].map((i) => (

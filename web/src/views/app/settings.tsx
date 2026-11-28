@@ -16,6 +16,7 @@ import { generateSampleWorkspace } from '@/data/sample/generate-sample-workspace
 import { clearLiveSampleData, seedLiveSampleData } from '@/data/live/sample-live-data'
 import { PersonalInfoSection } from '@/components/settings/personal-info-section'
 import { PlanSection } from '@/components/settings/plan-section'
+import { SecuritySection } from '@/components/settings/security-section'
 import { PaymentsSection } from '@/components/settings/payments-section'
 import { NotificationsSection } from '@/components/settings/notifications-section'
 import { SettingsShell, type SettingsNavGroup } from '@/components/settings/settings-shell'
@@ -72,6 +73,7 @@ export function SettingsContent() {
       return (
         <div className="flex flex-col gap-8">
           <PersonalInfoSection />
+          <SecuritySection />
           <HelpOnboardingSection />
         </div>
       )

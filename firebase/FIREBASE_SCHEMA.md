@@ -43,7 +43,7 @@ enriched by onboarding (see [docs/ONBOARDING_ARCHITECTURE.md](../docs/ONBOARDING
 - `two_factor_status` — `"unavailable"` means the user chose 2FA but the project hasn't enabled
   Identity Platform MFA (pending config); it is **not** a false "enabled". See
   [docs/AUTHENTICATION.md](../docs/AUTHENTICATION.md). Passwords are NEVER stored here.
-- `onboarding_step` — 1-based resume pointer into the onboarding step list.
+- `onboarding_step` — legacy resume pointer from the old multi-step sign-up; now written as `2` on finish (sign-up resumes from the auth state, not this field).
 
 ### workspaces/{workspaceId}
 One document per workspace. The ID is deterministic (`ws-<owner-uid>`) so onboarding and the `/app`

@@ -181,9 +181,9 @@ html:has([data-public]) {
   display: flex;
   align-items: center;
   width: 100%;
-  height: 52px;
+  height: 46px;
   border-radius: var(--l-r-field);
-  background: oklch(100% 0 0 / 0.035);
+  background: var(--l-ink);
   box-shadow: inset 0 0 0 1px var(--l-line-2);
   color: var(--l-paper);
   font-size: 16px;
@@ -193,7 +193,6 @@ html:has([data-public]) {
   box-shadow: inset 0 0 0 1px oklch(38% 0.006 260);
 }
 .l-input:is(:focus-visible, :focus-within) {
-  background: oklch(100% 0 0 / 0.05);
   box-shadow:
     inset 0 0 0 1px var(--l-blue),
     0 0 0 4px oklch(68% 0.16 262 / 0.18);
@@ -207,6 +206,34 @@ html:has([data-public]) {
 .l-input::placeholder,
 .l-input input::placeholder {
   color: var(--l-dim);
+}
+
+/* A choice card: a <label> around a visually hidden radio, so arrow keys and forms work natively.
+   An ink well like the fields, lit with Recall blue when chosen. */
+.l-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  border-radius: var(--l-r-field);
+  background: var(--l-ink);
+  box-shadow: inset 0 0 0 1px var(--l-line-2);
+  padding: 14px 16px;
+  text-align: left;
+  color: var(--l-paper);
+  transition: box-shadow 180ms var(--l-ease), background-color 180ms var(--l-ease);
+}
+.l-option:hover:not(:has(input:checked)) {
+  box-shadow: inset 0 0 0 1px oklch(38% 0.006 260);
+}
+.l-option:has(input:checked) {
+  background: color-mix(in oklch, var(--l-blue) 9%, var(--l-ink));
+  box-shadow: inset 0 0 0 1px var(--l-blue);
+}
+.l-option:has(input:focus-visible) {
+  box-shadow:
+    inset 0 0 0 1px var(--l-blue),
+    0 0 0 4px oklch(68% 0.16 262 / 0.18);
 }
 
 /* ---- Semantic colour ---- */

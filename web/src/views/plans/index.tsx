@@ -35,9 +35,8 @@ export function PlansPage() {
 
             <Reveal delay={0.16} className="mt-16 sm:mt-20">
               <div className="relative isolate">
-                {/* The light pools under the plans (starting at the cards' bottom edge, so it never
-                    shows as stripes in the gutters), brightest beneath the highlighted one. */}
-                <PixelPool span={1.6} strength={1} className="absolute -inset-x-24 -bottom-28 top-full -z-10 h-[7rem] w-[calc(100%+12rem)]" />
+                {/* The light pools behind the highlighted plan and shows between the cards. */}
+                <PixelPool span={1.4} strength={1} className="absolute -inset-x-6 -inset-y-20 -z-10 h-[calc(100%+10rem)] w-[calc(100%+3rem)]" />
                 <div className="grid items-stretch gap-4 md:grid-cols-3 md:gap-5">
                   {MARKETING_PLANS.map((plan) => (
                     <PlanCard key={plan.id} plan={plan} />

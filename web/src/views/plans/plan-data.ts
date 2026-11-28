@@ -34,7 +34,7 @@ export const MARKETING_PLANS: MarketingPlan[] = [
       { label: 'Personal session library & search', included: true },
       { label: 'Shared team workspace', included: false },
     ],
-    cta: { label: 'Start free trial', href: '/onboarding' },
+    cta: { label: 'Start free trial', href: '/onboarding?plan=pro' },
   },
   {
     id: 'teams',
@@ -50,7 +50,7 @@ export const MARKETING_PLANS: MarketingPlan[] = [
       { label: 'Everything in Recall Pro', included: true },
       { label: 'Lower per-seat price at scale', included: true },
     ],
-    cta: { label: 'Start free trial', href: '/onboarding' },
+    cta: { label: 'Start free trial', href: '/onboarding?plan=teams' },
     highlighted: true,
   },
   {

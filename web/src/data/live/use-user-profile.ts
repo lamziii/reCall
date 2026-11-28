@@ -18,33 +18,29 @@ export interface UserProfileState {
  *
  * A DENIED/missing read resolves as `profile: null` (not an error): a brand-new user has no profile
  * yet, which reads as "not onboarded". We never block on it.
+ *
+ * The loaded profile is tagged with the uid it belongs to, so `loading` stays true from the moment a
+ * user signs in until THEIR profile has been read. Otherwise the first render after sign-in would
+ * report "loaded, not onboarded" and a gate could route a finished user to /onboarding.
  */
 export function useUserProfile(): UserProfileState {
   const { user } = useAuth()
-  const [profile, setProfile] = useState<UserProfile | null>(null)
-  const [loading, setLoading] = useState(!isDemoMode)
+  const [loaded, setLoaded] = useState<{ uid: string; profile: UserProfile | null } | null>(null)
 
   useEffect(() => {
-    if (isDemoMode || !user) {
-      setProfile(null)
-      setLoading(false)
-      return
-    }
-    setLoading(true)
+    if (isDemoMode || !user) return
+    const uid = user.id
     const unsub = onSnapshot(
-      doc(getDb(), 'users', user.id),
-      (snap) => {
-        setProfile(snap.exists() ? ({ uid: snap.id, ...snap.data() } as UserProfile) : null)
-        setLoading(false)
-      },
-      () => {
-        setProfile(null)
-        setLoading(false)
-      },
+      doc(getDb(), 'users', uid),
+      (snap) => setLoaded({ uid, profile: snap.exists() ? ({ uid: snap.id, ...snap.data() } as UserProfile) : null }),
+      () => setLoaded({ uid, profile: null }),
     )
     return unsub
   }, [user])
 
+  const current = !isDemoMode && user && loaded?.uid === user.id ? loaded : null
+  const loading = !isDemoMode && !!user && !current
+  const profile = current?.profile ?? null
   const onboardingCompleted = isDemoMode ? true : profile?.onboarding_completed === true
   return { profile, loading, onboardingCompleted }
 }

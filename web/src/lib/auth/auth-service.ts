@@ -102,24 +102,26 @@ export async function signInWithPassword(email: string, password: string): Promi
 }
 
 /**
- * Creates an email/password account, sets the display name, and stashes the workspace name the user
- * typed so bootstrapWorkspace can apply it once. The users/{uid} profile + workspace are created
- * idempotently on first entry to /app (WorkspaceProvider → bootstrapWorkspace).
+ * Creates an email/password account. The name is optional: sign-up asks for it on the next screen
+ * (which sets it with updatePersonalInfo), so the account starts without a display name. A
+ * workspace name, when given, is stashed so bootstrapWorkspace can apply it once. The users/{uid}
+ * profile + workspace are created idempotently (beginOnboarding / WorkspaceProvider → ensureWorkspace).
  */
-export async function signUpWithPassword(params: { name: string; email: string; password: string; workspaceName?: string }): Promise<AuthResult> {
-  const { name, email, password, workspaceName } = params
+export async function signUpWithPassword(params: { name?: string; email: string; password: string; workspaceName?: string }): Promise<AuthResult> {
+  const { email, password, workspaceName } = params
   if (!email || !password) throw new Error('Email and password are required.')
-  const cleanName = name.trim() || email.split('@')[0]
+  const cleanName = params.name?.trim() ?? ''
   if (typeof window !== 'undefined' && workspaceName?.trim()) {
     window.localStorage.setItem('recall:pending-workspace-name', workspaceName.trim())
   }
+  const shownName = cleanName || email.split('@')[0]
   if (forceDemoMode) {
     await new Promise((r) => setTimeout(r, 400))
-    return { user: { ...DEMO_USER, email, name: cleanName } }
+    return { user: { ...DEMO_USER, email, name: shownName } }
   }
   const cred = await createUserWithEmailAndPassword(getFirebaseAuth(), email, password)
-  await updateProfile(cred.user, { displayName: cleanName })
-  return { user: { id: cred.user.uid, name: cleanName, email: cred.user.email ?? email, photoURL: cred.user.photoURL ?? undefined } }
+  if (cleanName) await updateProfile(cred.user, { displayName: cleanName })
+  return { user: { id: cred.user.uid, name: shownName, email: cred.user.email ?? email, photoURL: cred.user.photoURL ?? undefined } }
 }
 
 /** Maps a Firebase Auth error code to a short, user-safe message for the login/sign-up form. */
@@ -253,9 +255,19 @@ export function subscribeToAuth(cb: (user: AuthUser | null) => void): () => void
     return () => {}
   }
   const auth = getFirebaseAuth()
+  // Only the session restored from storage on page load can be stale. A sign-in that happens after
+  // that (in this tab or another) is fresh, so it's reported at once rather than after another round
+  // trip to Firebase.
+  let first = true
   return onAuthStateChanged(auth, async (user) => {
+    const restored = first
+    first = false
     if (!user) {
       cb(null)
+      return
+    }
+    if (!restored) {
+      cb(toAuthUser(user))
       return
     }
     try {

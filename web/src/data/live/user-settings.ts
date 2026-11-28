@@ -3,6 +3,7 @@ import { updateProfile } from 'firebase/auth'
 import { getDb } from '@/lib/firebase/firestore'
 import { getFirebaseAuth } from '@/lib/firebase/auth'
 import type { NotificationType } from '@/data/types'
+import type { TwoFactorStatus } from './onboarding'
 
 /**
  * Settings-owned fields on the `users/{uid}` doc — distinct from onboarding.ts, which owns the
@@ -50,4 +51,10 @@ export async function updatePersonalInfo(params: { uid: string; firstName: strin
 /** Persists the user's notification-importance ranking (Settings → Notifications). */
 export async function updateNotificationPriority(uid: string, order: NotificationType[]): Promise<void> {
   await setDoc(doc(getDb(), 'users', uid), { notification_priority: order, updated_at: serverTimestamp() }, { merge: true })
+}
+
+/** Records the two-factor outcome (Settings → Account → Security). Never claims "enabled" unless
+ *  enrollment actually finished; "unavailable" means the project hasn't turned on MFA yet. */
+export async function updateTwoFactorStatus(uid: string, status: TwoFactorStatus): Promise<void> {
+  await setDoc(doc(getDb(), 'users', uid), { two_factor_status: status, updated_at: serverTimestamp() }, { merge: true })
 }

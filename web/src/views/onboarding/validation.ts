@@ -34,34 +34,6 @@ export function assessPassword(password: string): PasswordAssessment {
   return { strength, acceptable }
 }
 
-export interface AccountFieldErrors {
-  name?: string
-  email?: string
-  password?: string
-  confirmPassword?: string
-  consent?: string
-}
-
-/** Validates the email/password account-creation form (step 1 for password users). */
-export function validateAccountStep(fields: {
-  name: string
-  email: string
-  password: string
-  confirmPassword: string
-  consent: boolean
-}): AccountFieldErrors {
-  const errors: AccountFieldErrors = {}
-  if (!fields.name.trim()) errors.name = 'Your name is required.'
-  if (!fields.email.trim()) errors.email = 'Email is required.'
-  else if (!isValidEmail(fields.email)) errors.email = 'Enter a valid email address.'
-  if (!fields.password) errors.password = 'Password is required.'
-  else if (!assessPassword(fields.password).acceptable) errors.password = 'Use at least 6 characters.'
-  if (!fields.confirmPassword) errors.confirmPassword = 'Please re-enter your password.'
-  else if (fields.password !== fields.confirmPassword) errors.confirmPassword = 'Passwords do not match.'
-  if (!fields.consent) errors.consent = 'Please accept the Terms and Privacy Policy to continue.'
-  return errors
-}
-
 export function hasErrors<T extends object>(errors: T): boolean {
   return Object.values(errors).some(Boolean)
 }
